@@ -1,6 +1,8 @@
+results/
 cache/
 *.xlsx
+!places_template.xlsx
 ~$*
-*.log
+.ipynb_checkpoints/
 __pycache__/
 .DS_Store

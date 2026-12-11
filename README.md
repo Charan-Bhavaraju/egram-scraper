@@ -1,68 +1,146 @@
 # eGramSwaraj health-voucher collector
 
-Reads the villages listed in your Excel sheet, opens every payment voucher for those villages on
-eGramSwaraj, keeps the ones with the account codes you choose (e.g. 2210, 2211), and gives you an
-Excel file with the results plus a check against what your sheet already has.
+For the places you choose (a state + district, optionally a block and village), this goes through every
+**payment voucher** on [eGramSwaraj](https://egramswaraj.gov.in) for the financial year and collects the ones
+whose **Account Head** starts with **2210** (Health & Family Welfare) or **2211** (Women & Child Development).
+You get an Excel file with the Scheme, Voucher No, Date, Account Head, Particulars and Amount of each one.
 
-## One-time setup
+Before collecting, it shows you **how many villages and vouchers** there are and **how long it will take**.
 
-1. Install **Python 3** from https://www.python.org/downloads/
-   - **Windows:** on the first install screen, tick **"Add python.exe to PATH"**.
-2. Put your input Excel file in this folder.
+> **It must run on a computer in India.** The eGramSwaraj website refuses connections from other countries,
+> which is why Google Colab does not work. Use a **home internet connection**; office networks or VPNs may not work.
 
-## Run it
+## What's in this folder
 
-- **Windows:** double-click `run_windows.bat`
-- **Mac:** double-click `run_mac.command`. The first time, macOS may refuse: right-click it → **Open** → **Open**.
+| File | What it is |
+|---|---|
+| `start_windows.bat` | **Double-click this on Windows** to start |
+| `start_mac.command` | **Double-click this on a Mac** to start |
+| `egram_collector.ipynb` | The notebook with the 6 steps (opens in your browser) |
+| `places_template.xlsx` | Example Excel for giving a list of places (optional) |
+| `README.md` | These instructions |
 
-A window shows progress, e.g. `[12/547] Nashik / Igatpuri / Adsare`. When it says **Done**, the results are in
-`health_vouchers_<state>_<year>.xlsx` in this folder.
+After the first run, a `results` folder appears with your Excel results (and a `cache` folder of saved pages,
+which lets a stopped run continue where it left off).
 
-**How long:** about 2–2.5 hours for ~550 villages. Keep the computer awake and online
-(the Mac launcher keeps it awake by itself). Use a **home internet connection**, not an office network or VPN.
+---
 
-**Stopped half-way?** (closed the window, lost internet, computer slept) Just run it again: it continues where it
-left off, because every page already fetched is saved in the `cache` folder. Pressing Ctrl+C saves what's done so far.
+## Part 0: Download it from GitHub
 
-## The results file
+1. Open the GitHub page you were given, e.g. **https://github.com/Charan-Bhavaraju/egram-scraper**
+   (you need to be invited, since it's private: accept the email invite first).
+2. Click the green **Code** button → **Download ZIP**.
+3. Find the ZIP in your Downloads and unzip it:
+   - **Windows:** right-click → **Extract All** → **Extract**.
+   - **Mac:** double-click it.
+4. Move the unzipped folder (`egram-scraper-main`) somewhere easy, like **Desktop** or **Documents**.
 
-- **Vouchers** sheet: one row per matching voucher (State, District, Block, Village, rand_no, Month, Scheme,
-  Voucher No, Voucher Date, Account Head, Particulars, Amount). Villages with none get one empty row.
-- **Tally vs Excel** sheet: one row per village.
-  - `MATCH`: same vouchers and amounts as your sheet.
-  - `DIFF`: the columns `only_in_excel` / `only_on_site` list exactly which vouchers differ.
-  - `NOT FOUND`: the name in your sheet isn't on the site (usually a renamed district/block; see below).
-  - `ERROR`: the site failed for that village; run again later to retry it.
+---
 
-## Changing what it collects: edit `config.json`
+## Part 1: One-time setup (about 10 minutes)
 
-Open `config.json` with Notepad (Windows) or TextEdit (Mac). Only change the text **inside the quotes**;
-keep every comma and bracket. If you break it, the program tells you which line has the typo.
+### 1. Install Python
 
-| Setting | What to put | Example |
-|---|---|---|
-| `financial_year` | Year as the site writes it | `"2024-2025"` |
-| `state` | State name as on the site | `"West Bengal"` |
-| `account_codes` | Codes to keep | `["2210", "2211"]`, or add `"4210"` |
-| `districts` | Only these districts; `[]` means all in the sheet | `["Nashik", "Pune"]` |
-| `excel` → `path` | Input file name (in this folder) | `"my villages.xlsx"` |
-| `excel` → `sheet` | Sheet (tab) name in that file | `"West Bengal"` |
-| `excel` → `header_row` | Row number of the column titles | `1` |
-| `excel` → `columns` | Column **letter** of each field in your sheet | `"village": "D"` |
-| `district_renames` | Old name in your sheet → name on the site | `"Ahmednagar": "Ahilyanagar"` |
-| `block_renames` | Same, for blocks | `"Old Block": "New Block"` |
-| `workers` | Pages fetched at once. 4 is tested; use 1 if the site gives errors | `4` |
-| `delay_seconds` | Pause before each page (slower = gentler) | `0` |
+**Windows**
+1. Go to https://www.python.org/downloads/ and click the yellow **Download Python** button.
+2. Open the downloaded file.
+3. On the first screen, **tick "Add python.exe to PATH"** at the bottom. This is important.
+4. Click **Install Now** and wait until it says "Setup was successful". Close it.
 
-Example: to run West Bengal, set `"state": "West Bengal"` and `"sheet": "West Bengal"`.
+**Mac**
+1. Go to https://www.python.org/downloads/ and click the yellow **Download Python** button.
+2. Open the downloaded file and click **Continue / Agree / Install** through the steps.
+
+That's all the setup. The start file installs everything else (Jupyter, plus the libraries the notebook needs) by itself the first time.
+
+---
+
+## Part 2: Every time you want to collect data
+
+### 1. Start it
+- **Windows:** double-click **`start_windows.bat`**
+  - If Windows shows "Windows protected your PC", click **More info → Run anyway**.
+- **Mac:** double-click **`start_mac.command`**
+  - The first time, macOS may say it can't be opened. Instead: **right-click** the file → **Open** → **Open**.
+
+A black window opens. The **first time** it spends a few minutes downloading what it needs.
+Then your web browser opens with the notebook.
+
+> **Keep the black window open** the whole time. Closing it stops everything.
+
+### 2. Run the steps
+The notebook is a page with grey boxes (Steps 1 to 6). For each step:
+**click inside the grey box, then press Shift + Enter** (or the **▶ Run** button at the top).
+
+- While a step runs, it shows **[\*]** on its left. When done, a number like **[4]**.
+- Messages appear under each box. Read them: they tell you what to do next.
+
+| Step | What you do |
+|---|---|
+| **1** | Change the settings (below), then run it |
+| **2** | Run it. It checks the internet, the website and your Excel file |
+| **3** | Run it. Loads the program; don't change anything |
+| **4** | Run it. Shows **how many villages and vouchers**, and **how long it will take**. Nothing is collected yet |
+| **5** | Run it to start collecting. Keep the computer **on, awake and online** until it says **Done** |
+| **6** | Run it to see a summary. The full results are in an Excel file |
+
+### 3. Settings in Step 1
+Change only the text **inside the "quotes"**.
+
+**One place:** type the State and District. Block and Village are optional:
+```
+STATE    = "Maharashtra"
+DISTRICT = "Ahilyanagar"
+BLOCK    = "Akole"        <- leave as "" for every block in the district
+VILLAGE  = ""             <- leave as "" for every village in the block
+```
+
+**A list of places:** open **`places_template.xlsx`**, replace the example rows with yours, and save it
+(you can rename it). Columns, one place per row; Block / Village can be empty:
+
+| State | District | Block | Village |
+|---|---|---|---|
+| Maharashtra | Ahilyanagar | Akole | Devthan |
+| Maharashtra | Ahilyanagar | Rahata | |
+
+Put it **in the same folder as the notebook** and write its name in Step 1:
+```
+EXCEL_FILE = "my villages.xlsx"
+```
+
+Spell places **the way the website does** (e.g. *Ahilyanagar*, not *Ahmednagar*).
+If a name doesn't match, Step 4 tells you and suggests the right spelling.
+
+### 4. Your results
+In the **results** folder inside this folder, an Excel file named like `vouchers_20241211_153000.xlsx`:
+- **Vouchers** sheet: every matching voucher (Scheme, Voucher No, Date, Account Head, Particulars, Amount…)
+- **Villages checked** sheet: every village checked, and how many vouchers matched
+
+### 5. When you're finished
+Close the browser tab and the black window.
+
+---
+
+## Good to know
+
+- **How long:** Step 4 tells you. Roughly: one block ≈ 10–40 min, one district ≈ 3–5 hours.
+- **Stop computer sleeping during long runs.**
+  - Mac: the start file does this for you.
+  - Windows: **Settings → System → Power → Screen and sleep → "When plugged in, put my device to sleep after" → Never**.
+    Keep the laptop plugged in.
+- **To stop early:** click the **■ Stop** button at the top of the notebook. What's collected so far is saved.
+- **If it stops** (power cut, internet drop, window closed): start again and run Steps 1–5.
+  Pages it already fetched are saved, so it quickly catches up to where it was.
 
 ## If something goes wrong
 
-| Message | Fix |
+| You see | What to do |
 |---|---|
-| `Python is not installed` | Install it (setup step 1). On Windows, re-install with "Add to PATH" ticked. |
-| `config.json has a typo on line N` | Look at that line and the one above for a missing comma or quote. |
-| `Can't find the input Excel file` | Check the file is in this folder and its name in `config.json` matches exactly. |
-| `State "..." not found` | Copy the spelling from the list it prints. |
-| Many `waiting 30s and retrying` lines | The site is slow or blocking. Stop, wait a few hours, set `workers` to `1`, run again. |
-| The results file was open in Excel | Nothing lost: results were saved under a new name with the date and time. |
+| "Python is not installed" | Install Python (Part 1). On Windows, re-install and **tick "Add python.exe to PATH"** |
+| Black window closes immediately (Windows) | Python wasn't added to PATH; re-install it with that box ticked |
+| "the eGramSwaraj website can't be reached" | Check the internet. Use a home connection, not office Wi-Fi or a VPN |
+| "can't find the Excel file" | The Excel must be in the same folder as the notebook, and the name in Step 1 must match exactly (including `.xlsx`) |
+| "… is not on the website. Did you mean …?" | Use the suggested spelling in Step 1 or your Excel |
+| "run Steps 1, 2 and 3 first" | Run the steps in order from the top |
+| Many lines saying "waiting 30s and retrying" | The website is slow or busy. Let it continue; if it goes on for long, stop and try again later |
+| The browser tab was closed by accident | The black window shows a link starting with `http://localhost:8888`; open it in the browser |
