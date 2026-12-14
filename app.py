@@ -44,9 +44,10 @@ def places(q):
     """Names one level down: no state -> states; state -> districts; + district -> blocks; + block -> villages."""
     c = engine.cached
     opts = c(engine.first_col_links, state_page())
-    for level, fn in (("state", engine.first_col_links), ("district", engine.first_col_links),
+    for level, fn in (("state", engine.first_col_links), ("district", engine.blocks_in_district),
                       ("block", engine.villages_in_block)):
-        if not q.get(level):
+        # a blank block is only "chosen" when the district has none (the page then sends block="")
+        if not q.get(level) and not (level in q and [o[0] for o in opts] == [""]):
             break
         name, path = engine.pick(q[level], opts, level.title(), "")[:2]
         opts = c(fn, path)
@@ -105,6 +106,31 @@ def output_path(d):
     return out
 
 
+def voucher_dir(d):
+    """Folder for voucher copies, or None if the box isn't ticked. Made now so a bad path fails before the run."""
+    if not d.get("save_vouchers"):
+        return None
+    folder = os.path.abspath(os.path.expanduser((d.get("voucher_folder") or "").strip() or os.path.join(WORK, "vouchers")))
+    try:
+        os.makedirs(folder, exist_ok=True)
+    except OSError as e:
+        raise engine.Problem(f"Can't use the voucher folder {folder}: {e.strerror}")
+    return folder
+
+
+def pick_folder():
+    """The computer's own 'choose a folder' window. Returns "" if cancelled."""
+    if sys.platform == "darwin":
+        cmd = ["osascript", "-e", 'POSIX path of (choose folder with prompt "Where should the voucher copies go?")']
+    elif sys.platform == "win32":
+        cmd = ["powershell", "-NoProfile", "-Command",
+               "Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; "
+               "$d.Description = 'Where should the voucher copies go?'; if ($d.ShowDialog() -eq 'OK') { $d.SelectedPath }"]
+    else:
+        raise engine.Problem("Type the folder path in the box instead.")
+    return subprocess.run(cmd, capture_output=True, text=True).stdout.strip()
+
+
 def run_job(villages):
     rows, summary = [], []
     JOB.update(running=True, started=time.time(), total=len(villages), summary=summary,
@@ -122,7 +148,8 @@ def run_job(villages):
             out = engine.write_output(rows, summary, villages)
             errors = sum(1 for s in summary if s["status"] != "OK")
             JOB["result"] = {"file": os.path.basename(out), "checked": len(summary), "found": len(rows),
-                             "errors": errors, "amount": sum(float(r["amount"] or 0) for r in rows)}
+                             "errors": errors, "amount": sum(float(r["amount"] or 0) for r in rows),
+                             "voucher_dir": engine.CFG.get("voucher_dir")}
             log(f"\nDone. {len(summary)}/{len(villages)} villages checked, {len(rows)} matching vouchers"
                 + (f", {errors} villages had website errors (run the same places again to retry them)" if errors else "")
                 + f".\nSaved: {os.path.basename(out)}")
@@ -138,6 +165,7 @@ def start(d):
         if not PLAN.get("villages"):
             raise engine.Problem("Press Preview first.")
         engine.CFG["output_path"] = output_path(d)
+        engine.CFG["voucher_dir"] = voucher_dir(d)
         engine.STOP.clear(); LOG.clear()
         JOB["running"] = True
     threading.Thread(target=run_job, args=(PLAN["villages"],), daemon=True).start()
@@ -165,11 +193,15 @@ def files():
             for t, f in sorted(out, reverse=True)]
 
 
-def open_folder():
+def open_folder(which=None):
+    folder = engine.CFG.get("voucher_dir") if which == "vouchers" else None
+    folder = folder or WORK
     if sys.platform == "win32":
-        os.startfile(WORK)
+        # A new explorer.exe, not os.startfile: startfile from this server thread can silently do nothing
+        # or open behind the browser. explorer needs backslashes, or it opens Documents instead.
+        subprocess.Popen(["explorer", os.path.normpath(folder)])
     else:
-        subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", WORK])
+        subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", folder])
 
 
 def check():
@@ -205,7 +237,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.local():
             return
-        u = urlparse(self.path); q = {k: v[0] for k, v in parse_qs(u.query).items()}
+        u = urlparse(self.path); q = {k: v[0] for k, v in parse_qs(u.query, keep_blank_values=True).items()}
         try:
             if u.path == "/":
                 return self.send(200, open(os.path.join(HERE, "app.html"), "rb").read(), "text/html; charset=utf-8")
@@ -245,7 +277,9 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/stop":
                 engine.STOP.set(); log("Stopping after the current page..."); return self.send(200, {"ok": True})
             if self.path == "/api/open_folder":
-                open_folder(); return self.send(200, {"ok": True})
+                open_folder(d.get("which")); return self.send(200, {"ok": True})
+            if self.path == "/api/pick_folder":
+                return self.send(200, {"folder": pick_folder()})
             if self.path == "/api/upload_output":
                 f = save_upload(d.get("name"), d.get("b64", ""), WORK)
                 return self.send(200, {"name": os.path.basename(f)})

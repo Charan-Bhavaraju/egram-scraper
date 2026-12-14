@@ -167,6 +167,14 @@
         <span><b>A new Excel file with my own name</b></span></label>
       <div id="namedBox" class="sub-box hidden"><input type="text" id="named" placeholder="e.g. Ahilyanagar health vouchers"></div>
     </div>
+    <label class="opt" style="margin-top:12px"><input type="checkbox" id="saveVouchers">
+      <span><b>Also save a copy of each matching voucher</b>
+        <span class="hint">One page per voucher, as shown on eGramSwaraj. Open it in a browser, or print it to PDF.
+          Each village gets its own folder.</span></span></label>
+    <div id="voucherBox" class="sub-box hidden">
+      <div class="row" style="margin-top:8px"><input type="text" id="voucherFolder" style="flex:1" placeholder="Leave empty for the vouchers folder inside results">
+        <button class="ghost" id="pickFolder">Choose folder...</button></div>
+    </div>
     <div class="row"><button id="startBtn" class="big">Start collecting</button>
       <span class="hint" id="speedHint"></span></div>
   </section>
@@ -228,6 +236,10 @@ async function loadLevel(level) {
   $(level).innerHTML = "<option>Loading...</option>"; $(level).disabled = true;
   try {
     const {options} = await api("/api/places?" + qs(q));
+    if (level === "block" && options.length === 1 && options[0] === "") {   // e.g. Goa: villages sit right under the district
+      $(level).innerHTML = `<option value="">No blocks in this district</option>`;
+      return loadLevel("village");
+    }
     fill(level, options, level === "block" ? "All blocks" : level === "village" ? "All villages" : "");
   } catch (e) { $(level).innerHTML = `<option value="">Couldn't load: ${esc(e.message)}</option>`; }
 }
@@ -306,8 +318,14 @@ async function loadFiles(select) {
 $("openFolder").onclick = () => api("/api/open_folder", {}).catch(e => alert(e.message));
 
 // ---- start / progress ----
+$("saveVouchers").onchange = () => $("voucherBox").classList.toggle("hidden", !$("saveVouchers").checked);
+$("pickFolder").onclick = async () => {
+  try { const r = await api("/api/pick_folder", {}); if (r.folder) $("voucherFolder").value = r.folder; }
+  catch (e) { alert(e.message); }
+};
 $("startBtn").onclick = async () => {
-  const body = {output_mode: out(), output_name: out() === "existing" ? $("existing").value : $("named").value};
+  const body = {output_mode: out(), output_name: out() === "existing" ? $("existing").value : $("named").value,
+                save_vouchers: $("saveVouchers").checked, voucher_folder: $("voucherFolder").value};
   try { await api("/api/start", body); $("s3").classList.remove("hidden"); $("s3").scrollIntoView({behavior: "smooth"}); poll(); }
   catch (e) { alert(e.message); }
 };
@@ -344,7 +362,10 @@ async function poll() {
       if (r.errors) d += `<div class="msg bad">${plural(r.errors, "village")} had website errors. Collect the same places again later to retry them.</div>`;
       d += `<div class="msg ok">Saved as <b>${esc(r.file)}</b> in the results folder (see below).</div>`
         + `<div class="row"><a href="/download?${qs({f: r.file})}" tabindex="-1"><button>Download the Excel file</button></a>`
-        + `<button class="ghost" onclick="$('openFolder').click()">Open results folder</button></div>`;
+        + `<button class="ghost" onclick="$('openFolder').click()">Open results folder</button>`
+        + (r.voucher_dir ? `<button class="ghost" onclick="api('/api/open_folder', {which: 'vouchers'}).catch(e => alert(e.message))">Open voucher copies</button>` : "")
+        + `</div>`;
+      if (r.voucher_dir) d += `<div class="hint">Voucher copies are in <code>${esc(r.voucher_dir)}</code></div>`;
     }
     if (s.stopped && !s.result) d += `<div class="msg info">Stopped before the first village was finished, so there is nothing to save yet.\nThe pages already read are kept: collecting the same places again continues quickly from here.</div>`;
     if (s.error) d += `<div class="msg bad">${esc(s.error)}</div>`;

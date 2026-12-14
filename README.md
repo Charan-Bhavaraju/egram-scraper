@@ -43,6 +43,26 @@ Both do exactly the same collecting and produce the same Excel files. Only the w
 ## 2. One-time setup
 
 ### 2.1 Download this folder
+The collector gets improved from time to time. **Way 1** lets you get each new version with one command;
+**Way 2** means downloading the whole folder again every time.
+
+**Way 1 (recommended): with Git**
+1. Install Git (once):
+   - **Windows:** download it from https://git-scm.com/download/win, open the file, and click **Next** through every
+     screen (the default choices are fine).
+   - **Mac:** open **Terminal** (press Cmd+Space, type `Terminal`, press Enter), type `git --version` and press
+     **Enter**. If it asks to install the "command line developer tools", click **Install** and wait for it to finish.
+2. Open a terminal:
+   - **Windows:** press the Windows key, type `cmd`, press **Enter**.
+   - **Mac:** open **Terminal** as above.
+3. Type these two lines, pressing **Enter** after each:
+   ```
+   cd Documents
+   git clone https://github.com/Charan-Bhavaraju/egram-scraper.git
+   ```
+   You now have a folder **`egram-scraper`** inside your **Documents** folder.
+
+**Way 2: as a ZIP file**
 1. Open **https://github.com/Charan-Bhavaraju/egram-scraper**.
 2. Click the green **Code** button → **Download ZIP**.
 3. Unzip it: **Windows:** right-click → **Extract All** → **Extract**. **Mac:** double-click it.
@@ -60,6 +80,28 @@ Both do exactly the same collecting and produce the same Excel files. Only the w
 2. Open the downloaded file and click **Continue / Agree / Install** through the steps.
 
 That's it. Everything else installs itself the first time you start.
+
+### 2.3 Getting a new version
+Close the black window first (or press **Stop** and wait if a collection is running).
+
+**If you used Git (Way 1):** open a terminal (see 2.1, step 2) and type, pressing **Enter** after each line:
+```
+cd Documents
+cd egram-scraper
+git pull
+```
+- `Already up to date.` means you already have the newest version.
+- Otherwise it lists the files that changed. Start the collector as usual and you're on the new version.
+- Your **`results`** folder (Excel files, voucher copies, saved pages) and your own Excel lists are never touched.
+- If it says **"Your local changes … would be overwritten"** (this happens if you saved changes in the notebook),
+  type `git stash`, press **Enter**, then `git pull` again. Your Step 1 settings in the notebook go back to the
+  examples, so type them in again.
+
+**If you used the ZIP (Way 2):** download the ZIP again (see 2.1, Way 2), then move the **`results`** folder from
+your old folder into the new one, so your files and saved pages carry over.
+
+**Switching from the ZIP to Git:** do Way 1 above, then move the **`results`** folder from your old folder into the new
+`egram-scraper` folder. You can then delete the old folder.
 
 ---
 
@@ -112,6 +154,9 @@ Nothing is collected yet.
 | **Add to an Excel file I already have** | You want **everything in one file** (one block today, another tomorrow). Pick an earlier result, or *Add it to the list* to use your own Excel file |
 | **A new Excel file with my own name** | You want to choose the name |
 
+**Want the vouchers themselves too?** Tick **Also save a copy of each matching voucher**. Leave the folder box empty
+(they go in `results/vouchers`), or click **Choose folder...** to pick another one. See [Voucher copies](#5-your-results).
+
 ### Step 5. Start collecting
 Click **Start collecting**. The progress bar shows villages done, the village being checked, and time left.
 When it says **Done**, click **Download the Excel file**, or **Open results folder**.
@@ -163,6 +208,7 @@ VILLAGE  = ""               # "" = every village in the block
 EXCEL_FILE  = ""            # or "my villages.xlsx" (in this folder) to use a list instead
 OUTPUT_FILE = ""            # "" = new file named after what's collected
                             # "my results.xlsx" = add to that file (created the first time)
+VOUCHER_FOLDER = ""         # "" = no voucher copies; "vouchers" = results/vouchers; or a full folder path
 
 FINANCIAL_YEAR = "2024-2025"
 ACCOUNT_CODES  = "2210, 2211"
@@ -186,6 +232,12 @@ Each Excel file has two sheets:
 **Adding to a file** (website "Add to an Excel file I already have", or notebook `OUTPUT_FILE`):
 - A village collected again **replaces** its old rows, so nothing is counted twice.
 - Any other sheets in that file are left alone.
+
+**Voucher copies** (website checkbox, or notebook `VOUCHER_FOLDER`): one page per matching voucher, the same
+details the eGramSwaraj voucher page shows. Each village gets its own folder, e.g.
+`vouchers/Ahilyanagar - Akole - Devthan/XVFC-2024-25-P-22.html`. Double-click to open it in a browser;
+to get a PDF, use the browser's **Print → Save as PDF**. Making the copies doesn't add any load on the website:
+they come from pages the collector has already read.
 
 ---
 

@@ -133,6 +133,16 @@ def villages_in_block(path):
     return out
 
 
+def blocks_in_district(path):
+    """[(block, path)]. Some states (e.g. Goa) have no blocks: the district page lists villages directly,
+    so it becomes one nameless block."""
+    return [("", path)] if villages_in_block(path) else first_col_links(path)
+
+
+def place_name(v, keys=("district", "block", "village"), sep=" - "):
+    return sep.join(v[k] for k in keys if v[k])
+
+
 def pick(name, options, what, where):
     """Match a typed name to the website's list (ignoring case/spaces/punctuation), else suggest."""
     by = {norm(o[0]): o for o in options}
@@ -163,8 +173,12 @@ def resolve(targets):
                 raise Problem("State and District are both needed")
             s_name, s_path = pick(t["state"], states, "State", "")
             d_name, d_path = pick(t["district"], cached(first_col_links, s_path), "District", f" in {s_name}")
-            blocks = cached(first_col_links, d_path)
-            if t["block"]:
+            blocks = cached(blocks_in_district, d_path)
+            if t["block"] and blocks[0][0] == "":
+                if not t["village"]:
+                    raise Problem(f"{d_name} has no blocks on the website. Leave Block empty")
+                # a village was given, so the block name isn't needed
+            elif t["block"]:
                 blocks = [pick(t["block"], blocks, "Block", f" in {d_name}")]
             for b_name, b_path in blocks:
                 vills = cached(villages_in_block, b_path)
@@ -241,7 +255,7 @@ def village_vouchers(month_page):
     with ThreadPoolExecutor(speed()[0]) as ex:
         details = list(ex.map(one, todo))
     codes = tuple(CFG["account_codes"])
-    found = [{**d, "month": m} for (m, _), d in zip(todo, details) if d["account_head"].startswith(codes)]
+    found = [{**d, "month": m, "page": p} for (m, p), d in zip(todo, details) if d["account_head"].startswith(codes)]
     return len(todo), found
 
 
@@ -251,8 +265,8 @@ def collect(villages, out_rows, summary):
         if STOP.is_set():
             raise Stopped()
         place = {k: v[k] for k in ("state", "district", "block", "village")}
-        say(f"[{i}/{len(villages)}] {v['district']} / {v['block']} / {v['village']}")
-        PROGRESS.update(village=f"{v['district']} / {v['block']} / {v['village']}", vouchers_done=0, vouchers_total=0)
+        say(f"[{i}/{len(villages)}] {place_name(v, sep=' / ')}")
+        PROGRESS.update(village=place_name(v, sep=" / "), vouchers_done=0, vouchers_total=0)
         try:
             checked, found = village_vouchers(v["path"])
         except Stopped:
@@ -268,8 +282,36 @@ def collect(villages, out_rows, summary):
                 return
             continue
         errors_in_a_row = 0
+        if CFG.get("voucher_dir") and found:
+            say(f"  saved {save_vouchers(place, found)} voucher copies")
         out_rows += [{**place, **d} for d in found]
         summary.append({**place, "vouchers_checked": checked, "matching_vouchers": len(found), "status": "OK"})
+
+
+VOUCHER_PAGE = """<!DOCTYPE html><html><head><meta charset="utf-8"><title>{title}</title>
+<style>body{{font-family:Arial,sans-serif;margin:24px}}table{{border-collapse:collapse;width:100%}}
+td,th{{border:1px solid #999;padding:4px 8px;vertical-align:top}} ul{{list-style:none;padding:0}}</style></head><body>{body}</body></html>"""
+
+
+def save_vouchers(place, found):
+    """Save each matching voucher as a page you can open or print (the same section the site exports to PDF).
+    Files go in <voucher_dir>/<district - block - village>/<voucher no>.html; uses the saved page, no new fetch."""
+    safe = lambda t: re.sub(r'[\\/:*?"<>|]+', "-", t).strip(" .-") or "voucher"
+    folder = os.path.join(CFG["voucher_dir"], safe(place_name(place)))
+    os.makedirs(folder, exist_ok=True)
+    for d in found:
+        page = get(d["page"], voucher_detail_ok)
+        i = page.find('id="voucherExportToPDF"')
+        start = page.rfind("<div", 0, i) if i >= 0 else 0      # layout changed: keep the whole page
+        depth, end = 0, len(page)
+        for m in re.finditer(r"<div\b|</div>", page[start:]):
+            depth += -1 if m.group() == "</div>" else 1
+            if depth == 0:
+                end = start + m.end(); break
+        name = safe(d["voucher_no"] or d["voucher_date"])
+        with open(os.path.join(folder, name + ".html"), "w", encoding="utf-8") as f:
+            f.write(VOUCHER_PAGE.format(title=html.escape(name), body=page[start:end]))
+    return len(found)
 
 
 FIELDS = ["state", "district", "block", "village", "month", "scheme", "voucher_no", "voucher_date",
@@ -283,8 +325,8 @@ def new_file_name(villages):
     one = lambda k: len({v[k] for v in villages}) == 1
     n = len(villages)
     if n == 1:
-        where = " - ".join(villages[0][k] for k in ("district", "block", "village"))
-    elif one("block"):
+        where = place_name(villages[0])
+    elif one("block") and villages[0]["block"]:
         where = f"{villages[0]['district']} - {villages[0]['block']} ({n} villages)"
     elif one("district"):
         where = f"{villages[0]['district']} ({n} villages)"

@@ -21,6 +21,9 @@ Users are **non-technical**: everything user-facing (README, page text, error me
 Base `https://egramswaraj.gov.in/`. FY like `2024-2025`.
 1. States: `FileRedirect.jsp?FD=SummaryReport{FY}&name=StateSummaryReport.html` (static pre-generated pages)
 2. State → districts → blocks: links in the **first column** of each summary page (`first_col_links`)
+   Some states (e.g. **Goa**) have no blocks: the district page is already a village page. `blocks_in_district`
+   then returns one nameless block `("", path)`; the UI shows "No blocks in this district" and sends `block=""`
+   (`/api/places` parses blank values on purpose). Output rows have an empty Block.
 3. Block page: one row per village; last column link goes to `FinancialYear{FY}/…` (the month page) and its text
    holds `(RV-x)/(PV-y)/…`; **PV = payment voucher count**, used for estimates (`villages_in_block`)
 4. Village month page ("Month wise Summary"): one row per month; col 3 = payments. Months with 0 are skipped
@@ -49,7 +52,7 @@ Do not automate or bypass captchas.**
 ## Engine essentials
 
 - `CFG` (module dict): `financial_year`, `account_codes` (list), `work_dir`, `cache_dir`, `output_path`
-  (None = new descriptive file). Callers set it before use.
+  (None = new descriptive file), `voucher_dir` (None = no voucher copies). Callers set it before use.
 - `get(path, valid)`: disk cache keyed by `md5(path)` → re-runs/resumes are fast and free. Checks `STOP` on every call.
 - `resolve(targets)` → `(villages, problems)`. Names matched case/punctuation-insensitively (`norm`), with
   `difflib` "Did you mean" suggestions. Blank block/village = all.
@@ -58,6 +61,9 @@ Do not automate or bypass captchas.**
 - `write_output(rows, summary, villages)`: new file via `new_file_name()` (never overwrites, adds " (2)"), or merges
   into `CFG["output_path"]`: rows for re-collected villages are replaced, other sheets kept, sheet columns must match
   `FIELDS` / `SUMMARY`. On `PermissionError` (open in Excel) or column mismatch it falls back to a new file.
+- `save_vouchers(place, found)`: when `voucher_dir` is set, writes the site's own printable section
+  (`div#voucherExportToPDF`, what its PDF button exports) of each match to `<voucher_dir>/<district - block - village>/<voucher no>.html`.
+  Reads from the cache only; no extra requests. Match rows carry `page` (the detail path) for this.
 - `say` (defaults to `print`; the app swaps in its log) and `PROGRESS` (current village + voucher counts) are hooks
   for UIs. `Problem` = user-facing error message.
 
@@ -65,8 +71,9 @@ Do not automate or bypass captchas.**
 
 `GET /` page · `GET /api/check` site reachable? · `GET /api/places?state=&district=&block=` next-level names ·
 `POST /api/preview` (`mode` place|excel, `excel_b64`) · `POST /api/start` (`output_mode` new|existing|named,
-`output_name`) · `POST /api/stop` · `GET /api/status` (progress, log, result) · `GET /api/files` ·
-`POST /api/upload_output` · `POST /api/open_folder` · `GET /download?f=` (basename only, `.xlsx` in `results/`
+`output_name`, `save_vouchers`, `voucher_folder`) · `POST /api/pick_folder` (native folder dialog: osascript /
+PowerShell) · `POST /api/stop` · `GET /api/status` (progress, log, result) · `GET /api/files` ·
+`POST /api/upload_output` · `POST /api/open_folder` (`which: "vouchers"` for the copies) · `GET /download?f=` (basename only, `.xlsx` in `results/`
 or the template).
 Gotcha: `api()` in `app.html` treats any `error` key in a JSON reply as a failure, so use another key (e.g. `reason`)
 for "successful call, negative answer".
@@ -91,7 +98,7 @@ def get(path, valid=None):
     return orig(path, valid)
 engine.get = get
 app.check = lambda: {"ok": True}
-app.open_folder = lambda: print("open_folder")
+app.open_folder = lambda *a: print("open_folder")
 sys.argv.append("--no-browser"); app.main()
 ```
 
