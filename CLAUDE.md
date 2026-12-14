@@ -13,6 +13,7 @@ Users are **non-technical**: everything user-facing (README, page text, error me
 | `app.html` | The whole UI: one file, vanilla JS + CSS, no build step, no CDN |
 | `egram_collector.ipynb` | Notebook UI. Step 3 does `import engine; engine.CFG.update(CFG); from engine import *`. Keep engine logic out of the notebook |
 | `start_mac.command` / `start_windows.bat` | Launchers: check Python ≥ 3.8, `pip install openpyxl`, run `app.py` (Mac wraps it in `caffeinate -i`). The `.bat` must stay CRLF (`.gitattributes`) |
+| `update_windows.bat` / `update_mac.command` | `git pull`, and on failure `git stash` + retry (users edit the notebook). Body is one block / `main()` so the script survives being replaced by its own pull. CRLF / exec bit as above |
 | `places_template.xlsx` | Example input list (State, District, Block, Village) |
 | `results/` | Git-ignored. Output `.xlsx`, `cache/` (saved pages), `uploads/` |
 

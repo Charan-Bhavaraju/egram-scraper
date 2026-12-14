@@ -84,18 +84,23 @@ That's it. Everything else installs itself the first time you start.
 ### 2.3 Getting a new version
 Close the black window first (or press **Stop** and wait if a collection is running).
 
-**If you used Git (Way 1):** open a terminal (see 2.1, step 2) and type, pressing **Enter** after each line:
+**If you used Git (Way 1):** double-click **`update_windows.bat`** (Windows) or **`update_mac.command`** (Mac).
+The first time on a Mac, macOS may block it: right-click it → **Open** → **Open**.
+- `Already up to date.` means you already have the newest version.
+- Otherwise it lists the files that changed and says **Done**. Start the collector as usual.
+- Your **`results`** folder (Excel files, voucher copies, saved pages) and your own Excel lists are never touched.
+- If you had saved changes in the notebook, it puts them aside so the update can go ahead, and tells you.
+  Your Step 1 settings then go back to the examples, so type them in again.
+
+<details><summary>Prefer typing? The same thing in a terminal</summary>
+
 ```
 cd Documents
 cd egram-scraper
 git pull
 ```
-- `Already up to date.` means you already have the newest version.
-- Otherwise it lists the files that changed. Start the collector as usual and you're on the new version.
-- Your **`results`** folder (Excel files, voucher copies, saved pages) and your own Excel lists are never touched.
-- If it says **"Your local changes … would be overwritten"** (this happens if you saved changes in the notebook),
-  type `git stash`, press **Enter**, then `git pull` again. Your Step 1 settings in the notebook go back to the
-  examples, so type them in again.
+If it says **"Your local changes … would be overwritten"**, type `git stash`, then `git pull` again.
+</details>
 
 **If you used the ZIP (Way 2):** download the ZIP again (see 2.1, Way 2), then move the **`results`** folder from
 your old folder into the new one, so your files and saved pages carry over.
@@ -292,6 +297,7 @@ they come from pages the collector has already read.
 | File | What it is |
 |---|---|
 | `start_windows.bat` / `start_mac.command` | **Double-click to start the website** (Option A) |
+| `update_windows.bat` / `update_mac.command` | **Double-click to get the newest version** (Git download only, see 2.3) |
 | `egram_collector.ipynb` | The notebook (Option B) |
 | `places_template.xlsx` | Example Excel list of places |
 | `app.py`, `app.html` | The website |
