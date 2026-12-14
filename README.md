@@ -43,8 +43,7 @@ Both do exactly the same collecting and produce the same Excel files. Only the w
 ## 2. One-time setup
 
 ### 2.1 Download this folder
-1. Open **https://github.com/Charan-Bhavaraju/egram-scraper**
-   (it's private: accept the email invite first).
+1. Open **https://github.com/Charan-Bhavaraju/egram-scraper**.
 2. Click the green **Code** button → **Download ZIP**.
 3. Unzip it: **Windows:** right-click → **Extract All** → **Extract**. **Mac:** double-click it.
 4. Move the folder (`egram-scraper-main`) somewhere easy, like **Desktop** or **Documents**.
