@@ -123,7 +123,9 @@ Close the browser tab and the black window.
 
 ## Good to know
 
-- **How long:** Step 4 tells you. Roughly: one block ≈ 10–40 min, one district ≈ 3–5 hours.
+- **How long:** Step 4 tells you. It is **slow on purpose**: one page at a time with a pause, so we never overload the government website.
+  Roughly: one village ≈ 1–15 min, one block ≈ 2–8 hours, one whole district ≈ 2 days.
+  For big jobs, give it a list of only the villages you need (the Excel option), and run it in parts, e.g. one block per day.
 - **Stop computer sleeping during long runs.**
   - Mac: the start file does this for you.
   - Windows: **Settings → System → Power → Screen and sleep → "When plugged in, put my device to sleep after" → Never**.
@@ -142,5 +144,6 @@ Close the browser tab and the black window.
 | "can't find the Excel file" | The Excel must be in the same folder as the notebook, and the name in Step 1 must match exactly (including `.xlsx`) |
 | "… is not on the website. Did you mean …?" | Use the suggested spelling in Step 1 or your Excel |
 | "run Steps 1, 2 and 3 first" | Run the steps in order from the top |
+| "STOPPED: the eGramSwaraj website is not returning voucher data right now" | The site is down for maintenance or limiting traffic (this happens, often late at night). Nothing is lost: try again in a few hours and run Steps 1-5; it continues where it stopped |
 | Many lines saying "waiting 30s and retrying" | The website is slow or busy. Let it continue; if it goes on for long, stop and try again later |
 | The browser tab was closed by accident | The black window shows a link starting with `http://localhost:8888`; open it in the browser |
