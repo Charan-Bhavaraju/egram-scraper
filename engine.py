@@ -16,6 +16,7 @@ PAGES_PER_MINUTE = 40     # ~1.4 s per page incl. pause, used for estimates
 CFG = {}
 STOP = threading.Event()   # set it to stop a running collection after the current page
 say = print                # app.py replaces this to show progress in the browser
+PROGRESS = {"village": "", "vouchers_done": 0, "vouchers_total": 0}   # current village, for progress bars
 
 
 class Problem(Exception):
@@ -31,6 +32,8 @@ class Stopped(Exception):
 def get(path, valid=None):
     """valid(body) -> False means the site sent an error/empty page: retry, and never save it.
     Saved pages are re-checked too, so a bad page saved by an older version is fetched again."""
+    if STOP.is_set():
+        raise Stopped()
     f = os.path.join(CFG["cache_dir"], hashlib.md5(path.encode()).hexdigest() + ".html")
     if os.path.exists(f):
         body = open(f, encoding="utf-8").read()
@@ -38,7 +41,7 @@ def get(path, valid=None):
             return body
         os.remove(f)
     for attempt in range(5):
-        if STOP.is_set():
+        if attempt and STOP.is_set():
             raise Stopped()
         try:
             time.sleep(PAUSE)
@@ -225,8 +228,11 @@ def village_vouchers(month_page):
             for vr in rows(html.unescape(r[0][1][0]), voucher_list_ok):
                 for _, hrefs in vr:
                     todo += [(r[0][0], html.unescape(h)) for h in hrefs if "paymentVoucherDetail" in h]
+    PROGRESS.update(vouchers_done=0, vouchers_total=len(todo))
+    def one(t):
+        d = voucher_detail(t[1]); PROGRESS["vouchers_done"] += 1; return d
     with ThreadPoolExecutor(WORKERS) as ex:
-        details = list(ex.map(lambda t: voucher_detail(t[1]), todo))
+        details = list(ex.map(one, todo))
     codes = tuple(CFG["account_codes"])
     found = [{**d, "month": m} for (m, _), d in zip(todo, details) if d["account_head"].startswith(codes)]
     return len(todo), found
@@ -239,6 +245,7 @@ def collect(villages, out_rows, summary):
             raise Stopped()
         place = {k: v[k] for k in ("state", "district", "block", "village")}
         say(f"[{i}/{len(villages)}] {v['district']} / {v['block']} / {v['village']}")
+        PROGRESS.update(village=f"{v['district']} / {v['block']} / {v['village']}", vouchers_done=0, vouchers_total=0)
         try:
             checked, found = village_vouchers(v["path"])
         except Stopped:

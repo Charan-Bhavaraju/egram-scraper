@@ -1,7 +1,8 @@
 """eGramSwaraj voucher collector - local website.
 Run:  python3 app.py   then open http://localhost:8765 (it opens by itself).
 Only this computer can open it. Uses engine.py for all the real work."""
-import base64, json, os, sys, threading, time, traceback, urllib.request, webbrowser
+import base64, json, os, subprocess, sys, threading, time, traceback, urllib.request, webbrowser
+from urllib.parse import quote
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -146,6 +147,10 @@ def status():
     j = {k: JOB.get(k) for k in ("running", "total", "result", "stopped", "error")}
     done = len(JOB.get("summary") or [])
     j["done"] = done
+    pr = engine.PROGRESS
+    j["fraction"] = done + (pr["vouchers_done"] / pr["vouchers_total"] if pr["vouchers_total"] and JOB.get("running") else 0)
+    j["current"] = pr["village"] if JOB.get("running") else ""
+    j["current_detail"] = f"{pr['vouchers_done']:,} of {pr['vouchers_total']:,} vouchers" if pr["vouchers_total"] else "reading monthly summary"
     if JOB.get("running") and JOB.get("villages"):
         j["left"] = engine.fmt(engine.estimate_minutes(JOB["villages"][done:]))
     j["log"] = LOG[-200:]
@@ -159,13 +164,20 @@ def files():
             for t, f in sorted(out, reverse=True)]
 
 
+def open_folder():
+    if sys.platform == "win32":
+        os.startfile(WORK)
+    else:
+        subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", WORK])
+
+
 def check():
     try:
         urllib.request.urlopen(urllib.request.Request("https://egramswaraj.gov.in/" + state_page(),
                                                       headers={"User-Agent": "Mozilla/5.0"}), timeout=30)
         return {"ok": True}
     except Exception as e:
-        return {"ok": False, "error": str(e)}
+        return {"ok": False, "reason": str(e)}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -203,7 +215,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(404, {"error": "File not found"})
                 return self.send(200, open(f, "rb").read(),
                                  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                                 {"Content-Disposition": f'attachment; filename="{os.path.basename(f)}"'})
+                                 {"Content-Disposition": "attachment; filename*=UTF-8''" + quote(os.path.basename(f))})
             if u.path == "/api/check":
                 settings(q); return self.send(200, check())
             if u.path == "/api/places":
@@ -231,6 +243,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, start(d))
             if self.path == "/api/stop":
                 engine.STOP.set(); log("Stopping after the current page..."); return self.send(200, {"ok": True})
+            if self.path == "/api/open_folder":
+                open_folder(); return self.send(200, {"ok": True})
             if self.path == "/api/upload_output":
                 f = save_upload(d.get("name"), d.get("b64", ""), WORK)
                 return self.send(200, {"name": os.path.basename(f)})
