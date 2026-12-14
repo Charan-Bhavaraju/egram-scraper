@@ -133,11 +133,19 @@
         <a href="/download?f=places_template.xlsx">Download a template</a></p>
     </div>
     <details class="adv">
-      <summary>Year and account codes (usually leave as they are)</summary>
+      <summary>Year, account codes and speed (usually leave as they are)</summary>
       <div class="grid" style="margin-top:12px">
         <div><label class="f" for="fy">Financial year</label><input type="text" id="fy" value="2024-2025"></div>
         <div><label class="f" for="codes">Account Head codes (comma separated)</label><input type="text" id="codes" value="2210, 2211"></div>
+        <div><label class="f" for="speed">Speed</label>
+          <select id="speed">
+            <option value="gentle" selected>Gentle (recommended)</option>
+            <option value="faster">Faster (about 2x)</option>
+            <option value="fastest">Fastest (about 4x)</option>
+          </select></div>
       </div>
+      <p class="hint">Faster speeds put more load on the government website. Use them only when you really need to,
+        and go back to Gentle if you see "website is slow" or retry messages.</p>
     </details>
     <div class="row"><button id="previewBtn" class="big">Preview</button><span id="previewWait" class="hint"></span></div>
     <div id="previewOut"></div>
@@ -160,7 +168,7 @@
       <div id="namedBox" class="sub-box hidden"><input type="text" id="named" placeholder="e.g. Ahilyanagar health vouchers"></div>
     </div>
     <div class="row"><button id="startBtn" class="big">Start collecting</button>
-      <span class="hint">Slow on purpose (one page at a time) so the government website isn't overloaded.</span></div>
+      <span class="hint" id="speedHint"></span></div>
   </section>
 
   <section id="s3" class="hidden">
@@ -188,7 +196,7 @@
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const settings = () => ({financial_year: $("fy").value, account_codes: $("codes").value});
+const settings = () => ({financial_year: $("fy").value, account_codes: $("codes").value, speed: $("speed").value});
 const qs = o => new URLSearchParams(o).toString();
 const inr = n => Number(n).toLocaleString("en-IN", {maximumFractionDigits: 0});
 const plural = (n, w) => `${inr(n)} ${w}${n === 1 ? "" : "s"}`;
@@ -230,6 +238,7 @@ LEVELS.slice(0, 3).forEach((l, i) => $(l).onchange = () => {
 $("village").onchange = hidePlan;
 $("fy").onchange = () => { clearBelow("state"); hidePlan(); loadLevel("state"); };
 $("codes").onchange = hidePlan;
+$("speed").onchange = hidePlan;
 
 const mode = () => document.querySelector("input[name=mode]:checked").value;
 const out = () => document.querySelector("input[name=out]:checked").value;
@@ -264,6 +273,9 @@ $("previewBtn").onclick = async () => {
       + `</table><p class="hint">Pages fetched before are skipped, so collecting the same places again is much faster.</p>`;
     $("previewOut").innerHTML = h;
     $("autoName").textContent = p.suggested_name;
+    $("speedHint").textContent = $("speed").value === "gentle"
+      ? "Gentle speed: slow on purpose so the government website isn't overloaded."
+      : `Speed: ${$("speed").selectedOptions[0].text}. Switch back to Gentle if the website seems slow.`;
     $("s2").classList.remove("hidden");
     loadFiles();
   } catch (e) { msg($("previewOut"), "bad", e.message); }

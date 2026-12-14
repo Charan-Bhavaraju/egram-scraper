@@ -6,11 +6,18 @@ from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 
 BASE = "https://egramswaraj.gov.in/"
-# Gentle on purpose: one page at a time, like a person clicking. Do not raise these.
-WORKERS = 1               # pages fetched at once
-PAUSE = 1.0               # seconds to wait before every page
-SLOW = 5                  # a page slower than this many seconds = site is struggling
-PAGES_PER_MINUTE = 40     # ~1.4 s per page incl. pause, used for estimates
+# Speed presets: (pages fetched at once, seconds to wait before every page, pages/minute for estimates).
+# "gentle" is the default and the recommendation. Don't add faster presets: a burst of ~550 pages/min
+# once coincided with the site going blank for hours.
+SPEEDS = {"gentle": (1, 1.0, 40), "faster": (1, 0.3, 80), "fastest": (2, 0.3, 150)}
+SLOW = 5                  # a page slower than this many seconds = site is struggling -> rest 60 s
+
+
+def speed():
+    name = CFG.get("speed") or "gentle"
+    if name not in SPEEDS:
+        raise Problem(f'Speed "{name}" is not one of: {", ".join(SPEEDS)}')
+    return SPEEDS[name]
 
 
 CFG = {}
@@ -44,7 +51,7 @@ def get(path, valid=None):
         if attempt and STOP.is_set():
             raise Stopped()
         try:
-            time.sleep(PAUSE)
+            time.sleep(speed()[1])
             req = urllib.request.Request(BASE + path, headers={"User-Agent": "Mozilla/5.0"})
             t0 = time.time()
             body = urllib.request.urlopen(req, timeout=60).read().decode("utf-8", "replace")
@@ -173,7 +180,7 @@ def resolve(targets):
 
 def estimate_minutes(villages):
     pages = sum(v["payment_vouchers"] + 13 for v in villages)   # vouchers + ~13 summary pages per village
-    return pages / PAGES_PER_MINUTE
+    return pages / speed()[2]
 
 
 def show_preview(villages, problems):
@@ -231,7 +238,7 @@ def village_vouchers(month_page):
     PROGRESS.update(vouchers_done=0, vouchers_total=len(todo))
     def one(t):
         d = voucher_detail(t[1]); PROGRESS["vouchers_done"] += 1; return d
-    with ThreadPoolExecutor(WORKERS) as ex:
+    with ThreadPoolExecutor(speed()[0]) as ex:
         details = list(ex.map(one, todo))
     codes = tuple(CFG["account_codes"])
     found = [{**d, "month": m} for (m, _), d in zip(todo, details) if d["account_head"].startswith(codes)]
@@ -330,24 +337,28 @@ def write_output(out_rows, summary, villages):
 
 
 def read_targets_excel(path):
-    """Rows with State / District / Block / Village (headers like 'Zilla Panchayat', 'Gram Panchayat' work too)."""
+    """Rows with State / District / Block / Village from the first sheet that has such a header row.
+    Headers like 'Zilla Panchayat' / 'Gram Panchayat' work too; other columns are ignored, and so are
+    code/ID columns (e.g. 'State Code', 'LGD Code'), so names are read, not numbers."""
     import openpyxl
-    ws = openpyxl.load_workbook(path, data_only=True).worksheets[0]
     keys = {"state": ("state",), "district": ("zilla", "district"), "block": ("block",),
             "village": ("gram", "village")}
-    data = list(ws.iter_rows(values_only=True))
-    for h, header in enumerate(data):
-        cols = {}
-        for i, cell in enumerate(header):
-            text = str(cell or "").lower()
-            for k, words in keys.items():
-                if k not in cols and any(w in text for w in words):
-                    cols[k] = i
-        if "state" in cols and "district" in cols:
-            break
-    else:
-        raise Problem("Couldn't find the header row. The first sheet needs columns named "
-                      "State, District (or Zilla Panchayat), Block, Village (or Gram Panchayat).")
-    val = lambda r, k: str(r[cols[k]]).strip() if k in cols and cols[k] < len(r) and r[cols[k]] is not None else ""
-    targets = [{k: val(r, k) for k in keys} for r in data[h + 1:]]
-    return [t for t in targets if any(t.values())]       # skip blank rows
+    skip = re.compile(r"\b(code|lgd|id|no)\b")
+    for ws in openpyxl.load_workbook(path, data_only=True).worksheets:
+        data = list(ws.iter_rows(values_only=True))
+        for h, header in enumerate(data):
+            cols = {}
+            for i, cell in enumerate(header):
+                text = str(cell or "").lower()
+                if skip.search(text):
+                    continue
+                for k, words in keys.items():
+                    if k not in cols and any(w in text for w in words):
+                        cols[k] = i
+            if "state" in cols and "district" in cols:
+                val = lambda r, k: (str(r[cols[k]]).strip()
+                                    if k in cols and cols[k] < len(r) and r[cols[k]] is not None else "")
+                targets = [{k: val(r, k) for k in keys} for r in data[h + 1:]]
+                return [t for t in targets if any(t.values())]       # skip blank rows
+    raise Problem("Couldn't find the header row. The Excel needs columns named "
+                  "State, District (or Zilla Panchayat), Block, Village (or Gram Panchayat).")

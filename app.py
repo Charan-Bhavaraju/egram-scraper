@@ -32,7 +32,8 @@ def settings(d):
     codes = [c.strip() for c in (d.get("account_codes") or "2210, 2211").split(",") if c.strip()]
     if not codes:
         raise engine.Problem("Type at least one account code, e.g. 2210")
-    engine.CFG.update(financial_year=fy, account_codes=codes)
+    engine.CFG.update(financial_year=fy, account_codes=codes, speed=d.get("speed") or "gentle")
+    engine.speed()   # rejects unknown names
 
 
 def state_page():

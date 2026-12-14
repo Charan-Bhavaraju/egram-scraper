@@ -33,10 +33,11 @@ Do not automate or bypass captchas.**
 
 ## Hard constraints (learned the hard way)
 
-- **Be gentle.** `WORKERS = 1`, `PAUSE = 1.0` s before every live request, rest 60 s if a page takes > `SLOW` (5 s).
-  ≈ 40 pages/min (`PAGES_PER_MINUTE`, used for estimates). One collection at a time in the app.
+- **Be gentle.** Speed comes from `SPEEDS` presets in `engine.py`, chosen by `CFG["speed"]`:
+  `gentle` (default, recommended: 1 page at a time, 1.0 s pause, ≈ 40 pages/min), `faster` (1, 0.3 s, ≈ 80),
+  `fastest` (2, 0.3 s, ≈ 150). Every preset rests 60 s if a page takes > `SLOW` (5 s). One collection at a time in the app.
   Once, after a burst of ~550 pages/min, the site's dynamic pages went blank site-wide for hours (probably
-  unrelated maintenance, but we decided to play safe). **Don't raise these limits** without the owner's explicit OK.
+  unrelated maintenance, but we decided to play safe). **Don't add faster presets or change `gentle`** without the owner's explicit OK.
 - **Geo-blocked:** only Indian IPs work (Colab / US servers get connection failures). Develop and test offline
   (below); live testing needs a machine in India and should be minimal.
 - **The site returns blank templates when its backend is down:** voucher lists say "No Data Found", detail pages
@@ -81,7 +82,7 @@ import sys, os, urllib.request, hashlib, time
 D = os.path.abspath(sys.argv[1]); sys.path.insert(0, D); os.chdir(D)
 urllib.request.urlopen = lambda *a, **k: (_ for _ in ()).throw(OSError("offline"))
 import engine, app
-engine.PAUSE = 0
+engine.SPEEDS = {k: (w, 0, ppm) for k, (w, _, ppm) in engine.SPEEDS.items()}   # no pauses offline
 orig = engine.get
 def get(path, valid=None):
     f = os.path.join(engine.CFG["cache_dir"], hashlib.md5(path.encode()).hexdigest() + ".html")

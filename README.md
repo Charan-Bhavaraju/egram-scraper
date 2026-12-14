@@ -90,10 +90,16 @@ A black window opens (the first time it takes a minute to get ready), then your 
   | Maharashtra | Ahilyanagar | Akole | Devthan |
   | Maharashtra | Ahilyanagar | Rahata | *(empty = all villages)* |
 
+  **Your own Excel works too**, it doesn't have to be the template. It just needs columns whose headings contain
+  **State**, **District** (or *Zilla*), **Block** and **Village** (or *Gram*), on any sheet.
+  Other columns (S.No, amounts, remarks…) are ignored, and so are code columns like *State Code* or *LGD Code*.
+  Title rows above the headings and empty rows are fine, and repeated places are only collected once.
+  Your file itself is never changed.
+
   Spell places **the way the website does** (e.g. *Ahilyanagar*, not *Ahmednagar*).
   If a name doesn't match, the preview tells you and suggests the right spelling.
 
-- *Year and account codes* (2024-2025; 2210, 2211) are tucked under a small link. Usually leave them.
+- *Year, account codes and speed* (2024-2025; 2210, 2211; Gentle) are tucked under a small link. Usually leave them.
 
 ### Step 3. Preview
 Click **Preview**. You see the number of villages and payment vouchers, and about how long it will take.
@@ -160,6 +166,7 @@ OUTPUT_FILE = ""            # "" = new file named after what's collected
 
 FINANCIAL_YEAR = "2024-2025"
 ACCOUNT_CODES  = "2210, 2211"
+SPEED          = "gentle"   # recommended; "faster" or "fastest" only if needed (see Good to know)
 ```
 
 ---
@@ -187,6 +194,17 @@ Each Excel file has two sheets:
 - **It is slow on purpose:** one page at a time with a pause, so the government website isn't overloaded.
   Roughly: one village ≈ 1–15 min · one block ≈ 2–8 hours · one whole district ≈ 2 days.
   For big jobs, use an Excel list of only the villages you need, and run it in parts (e.g. one block a day).
+- **Speed setting** (website: under *Year, account codes and speed*; notebook: `SPEED` in Step 1).
+  **Gentle is recommended**; use the others only when you really need to:
+
+  | Speed | Pages/min | One block | One district |
+  |---|---|---|---|
+  | **Gentle** (default, recommended) | ~40 | 2–8 hours | ~2 days |
+  | Faster | ~80 | 1–4 hours | ~1 day |
+  | Fastest | ~150 | 30 min–2 hours | ~13 hours |
+
+  Faster speeds put more load on the government website. If you see "website is slow" or many retry
+  messages, stop and go back to Gentle. The preview's time estimate follows the speed you pick.
 - **Only one collection at a time**, for the same reason.
 - **Keep the computer awake** during long runs:
   - Mac: the start file does this for you.
