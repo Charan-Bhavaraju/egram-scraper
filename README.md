@@ -111,8 +111,23 @@ EXCEL_FILE = "my villages.xlsx"
 Spell places **the way the website does** (e.g. *Ahilyanagar*, not *Ahmednagar*).
 If a name doesn't match, Step 4 tells you and suggests the right spelling.
 
+**Where to save the results** (also in Step 1):
+```
+OUTPUT_FILE = ""                       <- a NEW file, named after what was collected
+OUTPUT_FILE = "Ahilyanagar all.xlsx"   <- ADD to this file (it is created the first time)
+```
+- Leave it `""` and each run makes its own file in the **results** folder, with a name that says what's in it,
+  e.g. `vouchers 2210-2211 FY2024-2025 - Ahilyanagar - Akole (147 villages).xlsx`.
+- Type a file name to keep **everything in one file**: run one block today, another tomorrow, same name,
+  and both end up together. Nothing to combine by hand.
+  - If you collect a village again, its old rows are replaced, so nothing is counted twice.
+  - It can be one of your own Excel files: your other sheets are left alone; the results go in
+    "Vouchers" and "Villages checked" sheets.
+  - A name alone means the **results** folder (or the notebook's folder, if the file is there).
+    A full path like `C:\Users\me\Desktop\x.xlsx` also works.
+
 ### 4. Your results
-In the **results** folder inside this folder, an Excel file named like `vouchers_20241211_153000.xlsx`:
+The Excel file chosen by `OUTPUT_FILE` (Step 5 prints where it is). It has two sheets:
 - **Vouchers** sheet: every matching voucher (Scheme, Voucher No, Date, Account Head, Particulars, Amount…)
 - **Villages checked** sheet: every village checked, and how many vouchers matched
 
@@ -141,6 +156,9 @@ Close the browser tab and the black window.
 | "Python is not installed" | Install Python (Part 1). On Windows, re-install and **tick "Add python.exe to PATH"** |
 | Black window closes immediately (Windows) | Python wasn't added to PATH; re-install it with that box ticked |
 | "the eGramSwaraj website can't be reached" | Check the internet. Use a home connection, not office Wi-Fi or a VPN |
+| "couldn't add to … because it is open in Excel" | The results were saved to a new file instead. To add them to your file: close Excel and run Steps 1-5 again (saved pages make it quick), then delete the extra new file |
+| "couldn't add to … because its "Vouchers" sheet has different columns" | That file already has a sheet called "Vouchers" that isn't ours. The results were saved to a new file; rename that sheet or pick another file |
+| "can't open … It must be a normal .xlsx Excel file" | `OUTPUT_FILE` must be a `.xlsx` file (not `.xls` or `.csv`) |
 | "can't find the Excel file" | The Excel must be in the same folder as the notebook, and the name in Step 1 must match exactly (including `.xlsx`) |
 | "… is not on the website. Did you mean …?" | Use the suggested spelling in Step 1 or your Excel |
 | "run Steps 1, 2 and 3 first" | Run the steps in order from the top |
