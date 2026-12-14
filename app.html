@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>eGramSwaraj voucher collector</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --ink:#1d2433; --muted:#5b6475; --line:#d9dde5; --bg:#f5f6f8; --accent:#1f6feb; --ok:#1a7f37; --bad:#c0362c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 60px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin-bottom:16px; }
+  h2 { font-size:16px; margin:0 0 12px; }
+  h2 .n { display:inline-block; width:24px; height:24px; border-radius:50%; background:var(--accent); color:#fff;
+          text-align:center; line-height:24px; font-size:13px; margin-right:8px; }
+  label { display:block; font-weight:600; font-size:13px; margin-bottom:4px; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px; }
+  select, input[type=text] { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; font:inherit; background:#fff; }
+  select:disabled { background:#f0f1f4; color:#999; }
+  .choice { display:flex; gap:18px; flex-wrap:wrap; margin-bottom:14px; }
+  .choice label { font-weight:normal; font-size:15px; display:flex; gap:6px; align-items:center; cursor:pointer; }
+  button { font:inherit; font-weight:600; padding:9px 18px; border-radius:6px; border:1px solid var(--accent);
+           background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--accent); }
+  button.stop { background:var(--bad); border-color:var(--bad); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:14px; }
+  .hint { color:var(--muted); font-size:13px; }
+  .msg { padding:10px 12px; border-radius:6px; margin-top:12px; white-space:pre-wrap; }
+  .msg.bad { background:#fdecea; color:var(--bad); }
+  .msg.ok { background:#e8f5ec; color:var(--ok); }
+  .msg.info { background:#eef4ff; color:#1b4fa8; }
+  table { width:100%; border-collapse:collapse; margin-top:12px; font-size:14px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; }
+  td.num, th.num { text-align:right; }
+  tr.total td { font-weight:700; border-top:2px solid var(--ink); }
+  .bar { height:14px; background:#e6e9ef; border-radius:7px; overflow:hidden; margin:10px 0 6px; }
+  .bar > div { height:100%; width:0; background:var(--accent); transition:width .4s; }
+  pre { background:#11151d; color:#d6dde8; padding:12px; border-radius:6px; max-height:260px; overflow:auto; font-size:12.5px; margin:12px 0 0; }
+  details summary { cursor:pointer; color:var(--muted); margin-top:14px; }
+  .hidden { display:none; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>eGramSwaraj voucher collector</h1>
+  <p class="sub">Finds payment vouchers with chosen Account Head codes (default 2210, 2211) and saves them to Excel.</p>
+  <div id="siteMsg" class="msg info">Checking the eGramSwaraj website...</div>
+
+  <section id="s1">
+    <h2><span class="n">1</span>What to collect</h2>
+    <div class="choice">
+      <label><input type="radio" name="mode" value="place" checked> Pick a place</label>
+      <label><input type="radio" name="mode" value="excel"> Upload an Excel list of places</label>
+    </div>
+    <div id="placeBox" class="grid">
+      <div><label for="state">State</label><select id="state"></select></div>
+      <div><label for="district">District</label><select id="district" disabled></select></div>
+      <div><label for="block">Block</label><select id="block" disabled></select></div>
+      <div><label for="village">Village</label><select id="village" disabled></select></div>
+    </div>
+    <div id="excelBox" class="hidden">
+      <input type="file" id="excel" accept=".xlsx">
+      <p class="hint">One place per row, with columns <b>State, District, Block, Village</b>. Block and Village can be empty (= all of them).
+        <a href="/download?f=places_template.xlsx">Download a template</a>.</p>
+    </div>
+    <details>
+      <summary>Year and account codes (usually leave as they are)</summary>
+      <div class="grid" style="margin-top:10px">
+        <div><label for="fy">Financial year</label><input type="text" id="fy" value="2024-2025"></div>
+        <div><label for="codes">Account Head codes (comma separated)</label><input type="text" id="codes" value="2210, 2211"></div>
+      </div>
+    </details>
+    <div class="row"><button id="previewBtn">Preview</button><span id="previewWait" class="hint"></span></div>
+    <div id="previewOut"></div>
+  </section>
+
+  <section id="s2" class="hidden">
+    <h2><span class="n">2</span>Where to save</h2>
+    <div class="choice" style="flex-direction:column; gap:8px">
+      <label><input type="radio" name="out" value="new" checked> A new Excel file: <b id="autoName"></b></label>
+      <label><input type="radio" name="out" value="existing"> Add to an Excel file I already have</label>
+      <label><input type="radio" name="out" value="named"> A new Excel file with my own name</label>
+    </div>
+    <div id="existingBox" class="hidden">
+      <select id="existing"></select>
+      <p class="hint">Rows are added to the file. A village collected again replaces its old rows, so nothing is counted twice.
+        Other sheets in the file are left alone.<br>
+        Your file isn't listed? <a href="#" id="uploadLink">Add it to the list</a><input type="file" id="uploadOut" accept=".xlsx" class="hidden"></p>
+    </div>
+    <div id="namedBox" class="hidden"><input type="text" id="named" placeholder="e.g. Ahilyanagar health vouchers"></div>
+    <div class="row"><button id="startBtn">Start collecting</button>
+      <span class="hint">It is slow on purpose (one page at a time) so the government website isn't overloaded.</span></div>
+  </section>
+
+  <section id="s3" class="hidden">
+    <h2><span class="n">3</span>Progress</h2>
+    <div id="progText"></div>
+    <div class="bar"><div id="bar"></div></div>
+    <p class="hint">Keep this computer on, awake and online. You can close this tab and open
+      <a href="/">this page</a> again later, but keep the black window open.</p>
+    <div class="row"><button id="stopBtn" class="stop">Stop (saves what's collected so far)</button></div>
+    <div id="doneOut"></div>
+    <pre id="log"></pre>
+  </section>
+
+  <section>
+    <h2>Your result files</h2>
+    <div id="files" class="hint">None yet.</div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const settings = () => ({financial_year: $("fy").value, account_codes: $("codes").value});
+const qs = o => new URLSearchParams(o).toString();
+
+async function api(path, body) {
+  const r = await fetch(path, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {});
+  const j = await r.json().catch(() => ({error: "No answer from the collector. Is the black window still open?"}));
+  if (!r.ok || j.error) throw new Error(j.error || r.statusText);
+  return j;
+}
+const msg = (el, cls, text) => { el.innerHTML = text ? `<div class="msg ${cls}">${esc(text)}</div>` : ""; };
+const fileB64 = f => new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = bad; r.readAsDataURL(f); });
+
+// ---- dropdowns: state > district > block > village ----
+const LEVELS = ["state", "district", "block", "village"];
+function fill(level, options, allLabel) {
+  const s = $(level);
+  s.innerHTML = (allLabel ? `<option value="">${allLabel}</option>` : `<option value="">Choose...</option>`)
+    + options.map(o => `<option>${esc(o)}</option>`).join("");
+  s.disabled = false;
+}
+function clearBelow(level) {
+  for (const l of LEVELS.slice(LEVELS.indexOf(level) + 1)) { $(l).innerHTML = ""; $(l).disabled = true; }
+}
+async function loadLevel(level) {
+  const i = LEVELS.indexOf(level), q = settings();
+  LEVELS.slice(0, i).forEach(l => q[l] = $(l).value);
+  $(level).innerHTML = "<option>Loading...</option>"; $(level).disabled = true;
+  try {
+    const {options} = await api("/api/places?" + qs(q));
+    fill(level, options, level === "block" ? "All blocks" : level === "village" ? "All villages" : "");
+  } catch (e) { $(level).innerHTML = `<option value="">Couldn't load: ${esc(e.message)}</option>`; }
+}
+LEVELS.slice(0, 3).forEach((l, i) => $(l).onchange = () => {
+  clearBelow(l); hidePlan();
+  if ($(l).value) loadLevel(LEVELS[i + 1]);
+});
+$("village").onchange = hidePlan;
+$("fy").onchange = () => { clearBelow("state"); hidePlan(); loadLevel("state"); };
+$("codes").onchange = hidePlan;
+
+document.querySelectorAll("input[name=mode]").forEach(r => r.onchange = () => {
+  const excel = mode() === "excel";
+  $("placeBox").classList.toggle("hidden", excel); $("excelBox").classList.toggle("hidden", !excel); hidePlan();
+});
+$("excel").onchange = hidePlan;
+const mode = () => document.querySelector("input[name=mode]:checked").value;
+const out = () => document.querySelector("input[name=out]:checked").value;
+
+// ---- preview ----
+function hidePlan() { $("previewOut").innerHTML = ""; $("s2").classList.add("hidden"); }
+$("previewBtn").onclick = async () => {
+  hidePlan();
+  const body = {...settings(), mode: mode()};
+  if (mode() === "excel") {
+    const f = $("excel").files[0];
+    if (!f) return msg($("previewOut"), "bad", "Choose your Excel list first.");
+    body.excel_name = f.name; body.excel_b64 = await fileB64(f);
+  } else {
+    LEVELS.forEach(l => body[l] = $(l).value);
+    if (!body.state || !body.district) return msg($("previewOut"), "bad", "Choose at least a State and a District.");
+  }
+  $("previewBtn").disabled = true; $("previewWait").textContent = "Looking it up on the website (can take a minute)...";
+  try {
+    const p = await api("/api/preview", body);
+    let h = "";
+    if (p.problems.length) h += `<div class="msg bad">Couldn't find these (fix the spelling, or carry on without them):\n${p.problems.map(x => "• " + esc(x)).join("\n")}</div>`;
+    if (!p.villages) { $("previewOut").innerHTML = h + `<div class="msg bad">Nothing to collect.</div>`; return; }
+    h += `<table><tr><th>District</th><th>Block</th><th class="num">Villages</th><th class="num">Payment vouchers</th><th class="num">About</th></tr>`
+      + p.rows.map(r => `<tr><td>${esc(r.district)}</td><td>${esc(r.block)}</td><td class="num">${r.villages}</td><td class="num">${r.vouchers.toLocaleString("en-IN")}</td><td class="num">${esc(r.time)}</td></tr>`).join("")
+      + `<tr class="total"><td colspan="2">Total</td><td class="num">${p.villages}</td><td class="num">${p.vouchers.toLocaleString("en-IN")}</td><td class="num">${esc(p.time)}</td></tr></table>`
+      + `<p class="hint">Pages already fetched before are skipped, so running the same places again is much faster.</p>`;
+    $("previewOut").innerHTML = h;
+    $("autoName").textContent = p.suggested_name;
+    $("s2").classList.remove("hidden");
+    loadFiles();
+  } catch (e) { msg($("previewOut"), "bad", e.message); }
+  finally { $("previewBtn").disabled = false; $("previewWait").textContent = ""; }
+};
+
+// ---- where to save ----
+document.querySelectorAll("input[name=out]").forEach(r => r.onchange = () => {
+  $("existingBox").classList.toggle("hidden", out() !== "existing");
+  $("namedBox").classList.toggle("hidden", out() !== "named");
+});
+$("uploadLink").onclick = e => { e.preventDefault(); $("uploadOut").click(); };
+$("uploadOut").onchange = async () => {
+  const f = $("uploadOut").files[0]; if (!f) return;
+  try { const {name} = await api("/api/upload_output", {name: f.name, b64: await fileB64(f)}); await loadFiles(name); }
+  catch (e) { alert(e.message); }
+};
+async function loadFiles(select) {
+  const {files} = await api("/api/files");
+  $("existing").innerHTML = files.length ? files.map(f => `<option${f.name === select ? " selected" : ""}>${esc(f.name)}</option>`).join("")
+                                         : `<option value="">No files yet - add one below</option>`;
+  $("files").innerHTML = files.length
+    ? `<table>${files.map(f => `<tr><td><a href="/download?${qs({f: f.name})}">${esc(f.name)}</a></td><td class="hint">${esc(f.modified)}</td></tr>`).join("")}</table>`
+    : "None yet.";
+}
+
+// ---- start / progress ----
+$("startBtn").onclick = async () => {
+  const body = {output_mode: out(), output_name: out() === "existing" ? $("existing").value : $("named").value};
+  try { await api("/api/start", body); poll(); }
+  catch (e) { alert(e.message); }
+};
+$("stopBtn").onclick = async () => {
+  if (!confirm("Stop collecting? What's collected so far will be saved.")) return;
+  await api("/api/stop", {}); $("stopBtn").disabled = true;
+};
+let timer;
+async function poll() {
+  clearTimeout(timer);
+  let s; try { s = await api("/api/status"); } catch (e) { $("progText").textContent = e.message; timer = setTimeout(poll, 5000); return; }
+  const active = s.running || s.result || s.error || s.stopped;
+  $("s3").classList.toggle("hidden", !active);
+  ["previewBtn", "startBtn"].forEach(b => $(b).disabled = s.running);
+  $("stopBtn").classList.toggle("hidden", !s.running);
+  if (s.running) $("stopBtn").disabled = false;
+  if (active) {
+    const pct = s.total ? Math.round(100 * s.done / s.total) : 0;
+    $("bar").style.width = pct + "%";
+    $("progText").innerHTML = s.running
+      ? `<b>${s.done} of ${s.total}</b> villages done (${pct}%) - about <b>${esc(s.left)}</b> left`
+      : `<b>${s.done} of ${s.total}</b> villages checked.`;
+    const logEl = $("log"), atEnd = logEl.scrollTop + logEl.clientHeight >= logEl.scrollHeight - 5;
+    logEl.textContent = s.log.join("\n"); if (atEnd) logEl.scrollTop = logEl.scrollHeight;
+    let d = "";
+    if (s.result) {
+      const r = s.result;
+      d += `<div class="msg ${r.errors ? "bad" : "ok"}">${s.stopped ? "Stopped early. " : "Done. "}${r.checked} village${r.checked === 1 ? "" : "s"} checked, ${r.found} matching vouchers`
+        + ` (Rs ${r.amount.toLocaleString("en-IN")})${r.errors ? `, ${r.errors} villages had website errors - collect the same places again later to retry them` : ""}.</div>`
+        + `<div class="row"><a href="/download?${qs({f: r.file})}"><button>Download ${esc(r.file)}</button></a></div>`;
+    }
+    if (s.error) d += `<div class="msg bad">${esc(s.error)}</div>`;
+    $("doneOut").innerHTML = d;
+  }
+  if (s.running) timer = setTimeout(poll, 3000); else loadFiles();
+}
+
+// ---- on open ----
+(async () => {
+  poll();
+  try {
+    const c = await api("/api/check?" + qs(settings()));
+    if (!c.ok) {
+      $("siteMsg").className = "msg bad";
+      $("siteMsg").textContent = "Can't reach the eGramSwaraj website (" + c.error + ").\nCheck the internet connection. "
+        + "The site only works from India, and may not work on office networks or VPNs. Reload this page to try again.";
+      return;
+    }
+    $("siteMsg").remove();
+    loadLevel("state");
+  } catch (e) { $("siteMsg").className = "msg bad"; $("siteMsg").textContent = e.message; }
+})();
+</script>
+</body>
+</html>

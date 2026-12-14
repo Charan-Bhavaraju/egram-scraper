@@ -5,7 +5,7 @@ For the places you choose (a state + district, optionally a block and village), 
 whose **Account Head** starts with **2210** (Health & Family Welfare) or **2211** (Women & Child Development).
 You get an Excel file with the Scheme, Voucher No, Date, Account Head, Particulars and Amount of each one.
 
-Before collecting, it shows you **how many villages and vouchers** there are and **how long it will take**.
+It's a simple page in your web browser. Before collecting, it shows you **how many villages and vouchers** there are and **how long it will take**.
 
 > **It must run on a computer in India.** The eGramSwaraj website refuses connections from other countries,
 > which is why Google Colab does not work. Use a **home internet connection**; office networks or VPNs may not work.
@@ -16,8 +16,9 @@ Before collecting, it shows you **how many villages and vouchers** there are and
 |---|---|
 | `start_windows.bat` | **Double-click this on Windows** to start |
 | `start_mac.command` | **Double-click this on a Mac** to start |
-| `egram_collector.ipynb` | The notebook with the 6 steps (opens in your browser) |
 | `places_template.xlsx` | Example Excel for giving a list of places (optional) |
+| `app.py`, `app.html`, `engine.py` | The program itself (don't change) |
+| `egram_collector.ipynb` | The same thing as a Jupyter notebook, for advanced users (optional) |
 | `README.md` | These instructions |
 
 After the first run, a `results` folder appears with your Excel results (and a `cache` folder of saved pages,
@@ -51,7 +52,7 @@ which lets a stopped run continue where it left off).
 1. Go to https://www.python.org/downloads/ and click the yellow **Download Python** button.
 2. Open the downloaded file and click **Continue / Agree / Install** through the steps.
 
-That's all the setup. The start file installs everything else (Jupyter, plus the libraries the notebook needs) by itself the first time.
+That's all the setup. The start file installs the one extra library it needs by itself the first time.
 
 ---
 
@@ -63,91 +64,72 @@ That's all the setup. The start file installs everything else (Jupyter, plus the
 - **Mac:** double-click **`start_mac.command`**
   - The first time, macOS may say it can't be opened. Instead: **right-click** the file → **Open** → **Open**.
 
-A black window opens. The **first time** it spends a few minutes downloading what it needs.
-Then your web browser opens with the notebook.
+A black window opens. The **first time** it spends a minute getting ready.
+Then your web browser opens the collector page at **http://localhost:8765**.
 
 > **Keep the black window open** the whole time. Closing it stops everything.
+> The page runs only on your own computer: nobody else can open it, and nothing is uploaded anywhere.
 
-### 2. Run the steps
-The notebook is a page with grey boxes (Steps 1 to 6). For each step:
-**click inside the grey box, then press Shift + Enter** (or the **▶ Run** button at the top).
+### 2. Choose what to collect
+**One place:** pick the **State**, **District**, then optionally a **Block** and **Village**
+from the drop-down lists. Leave Block as *All blocks* or Village as *All villages* to include all of them.
 
-- While a step runs, it shows **[\*]** on its left. When done, a number like **[4]**.
-- Messages appear under each box. Read them: they tell you what to do next.
-
-| Step | What you do |
-|---|---|
-| **1** | Change the settings (below), then run it |
-| **2** | Run it. It checks the internet, the website and your Excel file |
-| **3** | Run it. Loads the program; don't change anything |
-| **4** | Run it. Shows **how many villages and vouchers**, and **how long it will take**. Nothing is collected yet |
-| **5** | Run it to start collecting. Keep the computer **on, awake and online** until it says **Done** |
-| **6** | Run it to see a summary. The full results are in an Excel file |
-
-### 3. Settings in Step 1
-Change only the text **inside the "quotes"**.
-
-**One place:** type the State and District. Block and Village are optional:
-```
-STATE    = "Maharashtra"
-DISTRICT = "Ahilyanagar"
-BLOCK    = "Akole"        <- leave as "" for every block in the district
-VILLAGE  = ""             <- leave as "" for every village in the block
-```
-
-**A list of places:** open **`places_template.xlsx`**, replace the example rows with yours, and save it
-(you can rename it). Columns, one place per row; Block / Village can be empty:
+**A list of places:** choose **Upload an Excel list of places**. Make the list by opening
+**`places_template.xlsx`** (there's also a *Download a template* link on the page), replacing the example rows
+with yours, and saving it. One place per row; Block / Village can be empty (= all of them):
 
 | State | District | Block | Village |
 |---|---|---|---|
 | Maharashtra | Ahilyanagar | Akole | Devthan |
 | Maharashtra | Ahilyanagar | Rahata | |
 
-Put it **in the same folder as the notebook** and write its name in Step 1:
-```
-EXCEL_FILE = "my villages.xlsx"
-```
+Spell places **the way the website does** (e.g. *Ahilyanagar*, not *Ahmednagar*). If a name doesn't match,
+the preview tells you and suggests the right spelling.
 
-Spell places **the way the website does** (e.g. *Ahilyanagar*, not *Ahmednagar*).
-If a name doesn't match, Step 4 tells you and suggests the right spelling.
+The **year and account codes** (2024-2025; 2210, 2211) are under *Year and account codes*. Usually leave them.
 
-**Where to save the results** (also in Step 1):
-```
-OUTPUT_FILE = ""                       <- a NEW file, named after what was collected
-OUTPUT_FILE = "Ahilyanagar all.xlsx"   <- ADD to this file (it is created the first time)
-```
-- Leave it `""` and each run makes its own file in the **results** folder, with a name that says what's in it,
-  e.g. `vouchers 2210-2211 FY2024-2025 - Ahilyanagar - Akole (147 villages).xlsx`.
-- Type a file name to keep **everything in one file**: run one block today, another tomorrow, same name,
-  and both end up together. Nothing to combine by hand.
-  - If you collect a village again, its old rows are replaced, so nothing is counted twice.
-  - It can be one of your own Excel files: your other sheets are left alone; the results go in
-    "Vouchers" and "Villages checked" sheets.
-  - A name alone means the **results** folder (or the notebook's folder, if the file is there).
-    A full path like `C:\Users\me\Desktop\x.xlsx` also works.
+### 3. Preview
+Click **Preview**. It shows **how many villages and vouchers** there are, and **about how long** it will take.
+Nothing is collected yet.
 
-### 4. Your results
-The Excel file chosen by `OUTPUT_FILE` (Step 5 prints where it is). It has two sheets:
-- **Vouchers** sheet: every matching voucher (Scheme, Voucher No, Date, Account Head, Particulars, Amount…)
-- **Villages checked** sheet: every village checked, and how many vouchers matched
+### 4. Choose where to save
+- **A new Excel file**: named after what you collect, e.g.
+  `vouchers 2210-2211 FY2024-2025 - Ahilyanagar - Akole (147 villages).xlsx`.
+- **Add to an Excel file I already have**: pick one of your earlier result files, or click
+  *Add it to the list* to use your own Excel file. Use this to keep **everything in one file**: one block today,
+  another tomorrow, same file. Nothing to combine by hand.
+  - A village collected again replaces its old rows, so nothing is counted twice.
+  - Your other sheets in that file are left alone; results go in "Vouchers" and "Villages checked" sheets.
+- **A new Excel file with my own name**: type a name.
 
-### 5. When you're finished
+### 5. Start collecting
+Click **Start collecting**. A progress bar shows how many villages are done and how long is left.
+Keep the computer **on, awake and online** until it says **Done**, then click **Download**.
+
+All result files are in the **results** folder inside this folder, and listed at the bottom of the page.
+Each has two sheets:
+- **Vouchers**: every matching voucher (Scheme, Voucher No, Date, Account Head, Particulars, Amount…)
+- **Villages checked**: every village checked, and how many vouchers matched
+
+### 6. When you're finished
 Close the browser tab and the black window.
 
 ---
 
 ## Good to know
 
-- **How long:** Step 4 tells you. It is **slow on purpose**: one page at a time with a pause, so we never overload the government website.
-  Roughly: one village ≈ 1–15 min, one block ≈ 2–8 hours, one whole district ≈ 2 days.
-  For big jobs, give it a list of only the villages you need (the Excel option), and run it in parts, e.g. one block per day.
+- **How long:** the preview tells you. It is **slow on purpose**: one page at a time with a pause, so we never
+  overload the government website. Roughly: one village ≈ 1–15 min, one block ≈ 2–8 hours, one whole district ≈ 2 days.
+  For big jobs, upload a list of only the villages you need, and run it in parts, e.g. one block per day.
+- **Only one collection runs at a time**, also to be gentle on the website.
 - **Stop computer sleeping during long runs.**
   - Mac: the start file does this for you.
   - Windows: **Settings → System → Power → Screen and sleep → "When plugged in, put my device to sleep after" → Never**.
     Keep the laptop plugged in.
-- **To stop early:** click the **■ Stop** button at the top of the notebook. What's collected so far is saved.
-- **If it stops** (power cut, internet drop, window closed): start again and run Steps 1–5.
-  Pages it already fetched are saved, so it quickly catches up to where it was.
+- **To stop early:** click **Stop**. What's collected so far is saved.
+- **Closed the browser tab?** No problem, the collection continues. Open **http://localhost:8765** again to see it.
+- **If it stops** (power cut, internet drop, black window closed): start again, choose the same places and
+  start again. Pages it already fetched are saved, so it quickly catches up to where it was.
 
 ## If something goes wrong
 
@@ -155,13 +137,17 @@ Close the browser tab and the black window.
 |---|---|
 | "Python is not installed" | Install Python (Part 1). On Windows, re-install and **tick "Add python.exe to PATH"** |
 | Black window closes immediately (Windows) | Python wasn't added to PATH; re-install it with that box ticked |
-| "the eGramSwaraj website can't be reached" | Check the internet. Use a home connection, not office Wi-Fi or a VPN |
-| "couldn't add to … because it is open in Excel" | The results were saved to a new file instead. To add them to your file: close Excel and run Steps 1-5 again (saved pages make it quick), then delete the extra new file |
+| "Can't reach the eGramSwaraj website" | Check the internet. Use a home connection in India, not office Wi-Fi or a VPN. Reload the page to try again |
+| "No answer from the collector" | The black window was closed. Start it again |
+| "… is not on the website. Did you mean …?" | Use the suggested spelling in your Excel list |
+| "couldn't add to … because it is open in Excel" | The results were saved to a new file instead. To add them to your file: close Excel and collect the same places again (saved pages make it quick), then delete the extra new file |
 | "couldn't add to … because its "Vouchers" sheet has different columns" | That file already has a sheet called "Vouchers" that isn't ours. The results were saved to a new file; rename that sheet or pick another file |
-| "can't open … It must be a normal .xlsx Excel file" | `OUTPUT_FILE` must be a `.xlsx` file (not `.xls` or `.csv`) |
-| "can't find the Excel file" | The Excel must be in the same folder as the notebook, and the name in Step 1 must match exactly (including `.xlsx`) |
-| "… is not on the website. Did you mean …?" | Use the suggested spelling in Step 1 or your Excel |
-| "run Steps 1, 2 and 3 first" | Run the steps in order from the top |
-| "STOPPED: the eGramSwaraj website is not returning voucher data right now" | The site is down for maintenance or limiting traffic (this happens, often late at night). Nothing is lost: try again in a few hours and run Steps 1-5; it continues where it stopped |
+| "Please choose an .xlsx Excel file" | Lists and result files must be `.xlsx` (not `.xls` or `.csv`). In Excel: File → Save As → Excel Workbook |
+| "STOPPED: the eGramSwaraj website is not returning voucher data right now" | The site is down for maintenance or limiting traffic (this happens, often late at night). Nothing is lost: try again in a few hours with the same places; it continues where it stopped |
 | Many lines saying "waiting 30s and retrying" | The website is slow or busy. Let it continue; if it goes on for long, stop and try again later |
-| The browser tab was closed by accident | The black window shows a link starting with `http://localhost:8888`; open it in the browser |
+
+## For advanced users: the notebook
+
+`egram_collector.ipynb` does the same thing in Jupyter, step by step. Install Jupyter once with
+`python3 -m pip install notebook pandas openpyxl`, then run `python3 -m notebook egram_collector.ipynb` in this folder
+(Windows: `python` instead of `python3`). Settings, including `OUTPUT_FILE`, are in Step 1.

@@ -6,7 +6,7 @@ if ! command -v python3 >/dev/null || ! python3 -c "import sys; sys.exit(sys.ver
   read -p "Press Enter to close"; exit 1
 fi
 echo "Getting things ready (only slow the first time)..."
-python3 -m pip install --quiet --disable-pip-version-check notebook openpyxl pandas 2>/dev/null \
-  || python3 -m pip install --quiet --disable-pip-version-check --user notebook openpyxl pandas
-echo "Opening the notebook in your browser. KEEP THIS WINDOW OPEN while you work (closing it stops the notebook)."
-caffeinate -i python3 -m notebook egram_collector.ipynb
+python3 -m pip install --quiet --disable-pip-version-check openpyxl 2>/dev/null \
+  || python3 -m pip install --quiet --disable-pip-version-check --user openpyxl
+echo "Opening the collector in your browser. KEEP THIS WINDOW OPEN while you work (closing it stops the collector)."
+caffeinate -i python3 app.py

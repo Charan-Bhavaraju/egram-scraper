@@ -10,7 +10,7 @@ if errorlevel 1 (
   exit /b 1
 )
 echo Getting things ready (only slow the first time)...
-python -m pip install --quiet --disable-pip-version-check notebook openpyxl pandas
-echo Opening the notebook in your browser. KEEP THIS WINDOW OPEN while you work (closing it stops the notebook).
-python -m notebook egram_collector.ipynb
+python -m pip install --quiet --disable-pip-version-check openpyxl
+echo Opening the collector in your browser. KEEP THIS WINDOW OPEN while you work (closing it stops the collector).
+python app.py
 pause
