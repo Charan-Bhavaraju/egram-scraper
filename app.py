@@ -146,10 +146,14 @@ def run_job(villages):
     try:
         if summary:
             out = engine.write_output(rows, summary, villages)
-            errors = sum(1 for s in summary if s["status"] != "OK")
+            key = lambda v: tuple(v[k] for k in ("state", "district", "block", "village"))
+            paths = {key(v): v["path"] for v in villages}
+            failed = [{"name": engine.place_name(s, sep=" / "), "url": engine.BASE + paths.get(key(s), ""),
+                       "reason": s["status"].split("): ", 1)[-1]} for s in summary if s["status"] != "OK"]
+            errors = len(failed)
             JOB["result"] = {"file": os.path.basename(out), "checked": len(summary), "found": len(rows),
                              "errors": errors, "amount": sum(float(r["amount"] or 0) for r in rows),
-                             "voucher_dir": engine.CFG.get("voucher_dir")}
+                             "voucher_dir": engine.CFG.get("voucher_dir"), "failed": failed}
             log(f"\nDone. {len(summary)}/{len(villages)} villages checked, {len(rows)} matching vouchers"
                 + (f", {errors} villages had website errors (run the same places again to retry them)" if errors else "")
                 + f".\nSaved: {os.path.basename(out)}")

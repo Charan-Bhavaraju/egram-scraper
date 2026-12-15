@@ -359,7 +359,9 @@ async function poll() {
       const r = s.result;
       d += `<div class="tiles">${tile("Villages checked", inr(r.checked))}${tile("Matching vouchers", inr(r.found), true)}${tile("Total amount", "₹" + inr(r.amount))}</div>`;
       if (s.stopped) d += `<div class="msg info">Stopped early. To continue later, collect the same places again: it picks up where it stopped.</div>`;
-      if (r.errors) d += `<div class="msg bad">${plural(r.errors, "village")} had website errors. Collect the same places again later to retry them.</div>`;
+      if (r.errors) d += `<div class="msg bad">${plural(r.errors, "village")} had website errors. Collect the same places again later to retry them,
+or open them on eGramSwaraj to check by hand:<ul style="margin:6px 0 0">${(r.failed || []).map(f =>
+        `<li><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a> <span class="hint">(${esc(f.reason)})</span></li>`).join("")}</ul></div>`;
       d += `<div class="msg ok">Saved as <b>${esc(r.file)}</b> in the results folder (see below).</div>`
         + `<div class="row"><a href="/download?${qs({f: r.file})}" tabindex="-1"><button>Download the Excel file</button></a>`
         + `<button class="ghost" onclick="$('openFolder').click()">Open results folder</button>`
