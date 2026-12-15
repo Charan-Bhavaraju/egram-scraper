@@ -262,6 +262,7 @@ they come from pages the collector has already read.
 
   Faster speeds put more load on the government website. If you see "website is slow" or many retry
   messages, stop and go back to Gentle. The preview's time estimate follows the speed you pick.
+  **Is Fastest safe? Running on several computers? How long would all of India take?** See [PERFORMANCE.md](PERFORMANCE.md).
 - **Only one collection at a time**, for the same reason.
 - **Keep the computer awake** during long runs:
   - Mac: the start file does this for you.
@@ -302,5 +303,6 @@ they come from pages the collector has already read.
 | `places_template.xlsx` | Example Excel list of places |
 | `app.py`, `app.html` | The website |
 | `engine.py` | The collector itself, used by both options |
+| `PERFORMANCE.md` | Speed settings, load the website has seen, safe use of Fastest, all-India time estimates |
 | `CLAUDE.md` | Notes for developers (and Claude Code) working on this code |
 | `results/` | Created on first run: your Excel files, plus `cache/` (saved pages that let a run resume) |

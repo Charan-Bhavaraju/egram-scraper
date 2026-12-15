@@ -40,6 +40,7 @@ Do not automate or bypass captchas.**
 - **Be gentle.** Speed comes from `SPEEDS` presets in `engine.py`, chosen by `CFG["speed"]`:
   `gentle` (default, recommended: 1 page at a time, 1.0 s pause, ≈ 40 pages/min), `faster` (1, 0.3 s, ≈ 80),
   `fastest` (2, 0.3 s, ≈ 150). Every preset rests 60 s if a page takes > `SLOW` (5 s). One collection at a time in the app.
+  Load history and safe-use guidance for users is in `PERFORMANCE.md` (keep it in step with `SPEEDS`).
   Once, after a burst of ~550 pages/min, the site's dynamic pages went blank site-wide for hours (probably
   unrelated maintenance, but we decided to play safe). **Don't add faster presets or change `gentle`** without the owner's explicit OK.
 - **Geo-blocked:** only Indian IPs work (Colab / US servers get connection failures). Develop and test offline
