@@ -362,6 +362,9 @@ async function poll() {
       if (r.errors) d += `<div class="msg bad">${plural(r.errors, "village")} had website errors. Collect the same places again later to retry them,
 or open them on eGramSwaraj to check by hand:<ul style="margin:6px 0 0">${(r.failed || []).map(f =>
         `<li><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a> <span class="hint">(${esc(f.reason)})</span></li>`).join("")}</ul></div>`;
+      if (r.empty && r.empty.length) d += `<div class="msg info">${plural(r.empty.length, "voucher page")} came back empty on eGramSwaraj (some vouchers really are empty).
+Open them to check by hand:<ul style="margin:6px 0 0">${r.empty.map(f =>
+        `<li><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.url)}</a> <span class="hint">(${esc(f.name)})</span></li>`).join("")}</ul></div>`;
       d += `<div class="msg ok">Saved as <b>${esc(r.file)}</b> in the results folder (see below).</div>`
         + `<div class="row"><a href="/download?${qs({f: r.file})}" tabindex="-1"><button>Download the Excel file</button></a>`
         + `<button class="ghost" onclick="$('openFolder').click()">Open results folder</button>`

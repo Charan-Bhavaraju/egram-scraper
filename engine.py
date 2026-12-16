@@ -34,10 +34,15 @@ class Stopped(Exception):
     pass
 
 
+class EmptyPage(ValueError):
+    pass
+
+
 # ---------- fetching (every page is saved, so re-runs never fetch it twice) ----------
 
-def get(path, valid=None):
-    """valid(body) -> False means the site sent an error/empty page: retry, and never save it.
+def get(path, valid=None, retry_empty=True):
+    """valid(body) -> False means the site sent an error/empty page: retry (or, with retry_empty=False,
+    raise EmptyPage at once), and never save it.
     Saved pages are re-checked too, so a bad page saved by an older version is fetched again."""
     if STOP.is_set():
         raise Stopped()
@@ -59,9 +64,15 @@ def get(path, valid=None):
                 say("  website is slow - resting 60s to go easy on it")
                 time.sleep(60)
             if valid and not valid(body):
-                raise ValueError("website returned an empty page")
+                raise EmptyPage("website returned an empty page")
             open(f, "w", encoding="utf-8").write(body)
             return body
+        except EmptyPage:
+            if not retry_empty:
+                raise
+            wait = 30 * (attempt + 1)
+            say(f"  ! website returned an empty page - waiting {wait}s and retrying")
+            STOP.wait(wait)
         except Exception as e:
             wait = 30 * (attempt + 1)
             say(f"  ! {e} - waiting {wait}s and retrying")
@@ -226,7 +237,11 @@ def fmt(minutes):
 # ---------- vouchers ----------
 
 def voucher_detail(path):
-    cells = [c[0] for r in rows(path, voucher_detail_ok) for c in r]
+    """None if the voucher page is empty (some really are, so no retry: it is listed to check by hand)."""
+    try:
+        cells = [c[0] for r in parse(get(path, voucher_detail_ok, retry_empty=False)) for c in r]
+    except EmptyPage:
+        return None
     def after(label):
         for i, c in enumerate(cells):
             if c == label and i + 1 < len(cells):
@@ -240,7 +255,7 @@ def voucher_detail(path):
 
 
 def village_vouchers(month_page):
-    """(payment vouchers checked, matching vouchers) for one village."""
+    """(payment vouchers checked, matching vouchers, links of empty voucher pages) for one village."""
     todo = []
     for r in rows(month_page, month_page_ok):
         if len(r) >= 3 and r[0][1] and "voucherWiseReport" in r[0][1][0]:
@@ -255,8 +270,8 @@ def village_vouchers(month_page):
     with ThreadPoolExecutor(speed()[0]) as ex:
         details = list(ex.map(one, todo))
     codes = tuple(CFG["account_codes"])
-    found = [{**d, "month": m, "page": p} for (m, p), d in zip(todo, details) if d["account_head"].startswith(codes)]
-    return len(todo), found
+    found = [{**d, "month": m, "page": p} for (m, p), d in zip(todo, details) if d and d["account_head"].startswith(codes)]
+    return len(todo), found, [BASE + p for (_, p), d in zip(todo, details) if d is None]
 
 
 def collect(villages, out_rows, summary):
@@ -268,7 +283,7 @@ def collect(villages, out_rows, summary):
         say(f"[{i}/{len(villages)}] {place_name(v, sep=' / ')}")
         PROGRESS.update(village=place_name(v, sep=" / "), vouchers_done=0, vouchers_total=0)
         try:
-            checked, found = village_vouchers(v["path"])
+            checked, found, empty = village_vouchers(v["path"])
         except Stopped:
             raise
         except Exception as e:                # one bad village must not stop a long run
@@ -285,7 +300,11 @@ def collect(villages, out_rows, summary):
         if CFG.get("voucher_dir") and found:
             say(f"  saved {save_vouchers(place, found)} voucher copies")
         out_rows += [{**place, **d} for d in found]
-        summary.append({**place, "vouchers_checked": checked, "matching_vouchers": len(found), "status": "OK"})
+        for url in empty:
+            say("  ! empty voucher page, check it by hand:", url)
+        status = f"OK, {len(empty)} empty voucher page(s) to check by hand: " + " ".join(empty) if empty else "OK"
+        summary.append({**place, "vouchers_checked": checked, "matching_vouchers": len(found), "status": status,
+                        "empty": empty})
 
 
 VOUCHER_PAGE = """<!DOCTYPE html><html><head><meta charset="utf-8"><title>{title}</title>

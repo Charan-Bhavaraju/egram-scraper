@@ -149,13 +149,15 @@ def run_job(villages):
             key = lambda v: tuple(v[k] for k in ("state", "district", "block", "village"))
             paths = {key(v): v["path"] for v in villages}
             failed = [{"name": engine.place_name(s, sep=" / "), "url": engine.BASE + paths.get(key(s), ""),
-                       "reason": s["status"].split("): ", 1)[-1]} for s in summary if s["status"] != "OK"]
+                       "reason": s["status"].split("): ", 1)[-1]} for s in summary if s["status"].startswith("ERROR")]
             errors = len(failed)
+            empty = [{"name": engine.place_name(s, sep=" / "), "url": u} for s in summary for u in s.get("empty", [])]
             JOB["result"] = {"file": os.path.basename(out), "checked": len(summary), "found": len(rows),
                              "errors": errors, "amount": sum(float(r["amount"] or 0) for r in rows),
-                             "voucher_dir": engine.CFG.get("voucher_dir"), "failed": failed}
+                             "voucher_dir": engine.CFG.get("voucher_dir"), "failed": failed, "empty": empty}
             log(f"\nDone. {len(summary)}/{len(villages)} villages checked, {len(rows)} matching vouchers"
                 + (f", {errors} villages had website errors (run the same places again to retry them)" if errors else "")
+                + (f", {len(empty)} empty voucher pages to check by hand (links above)" if empty else "")
                 + f".\nSaved: {os.path.basename(out)}")
     except Exception as e:
         JOB["error"] = f"Could not save the results: {e}"; log("PROBLEM:", JOB["error"])

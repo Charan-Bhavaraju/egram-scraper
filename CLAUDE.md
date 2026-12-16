@@ -48,6 +48,9 @@ Do not automate or bypass captchas.**
 - **The site returns blank templates when its backend is down:** voucher lists say "No Data Found", detail pages
   have labels but empty values. Validators (`month_page_ok`, `voucher_list_ok`, `voucher_detail_ok`) reject these:
   `get()` retries with backoff (30/60/…/150 s), **never caches an invalid page**, and re-validates cached pages.
+  Exception: an empty **voucher detail** page is not retried (some really are empty): `get(..., retry_empty=False)`
+  raises `EmptyPage`, `voucher_detail` returns None, and the link goes to the summary status ("OK, n empty voucher
+  page(s) to check by hand: …") and the result's `empty` list. Village errors are statuses starting "ERROR".
   `collect()` stops the run after 2 consecutive village errors ("STOPPED: … not returning voucher data").
   Never let a blank page turn into a silent "0 vouchers".
 

@@ -285,6 +285,7 @@ they come from pages the collector has already read.
 | "No answer from the collector" (website) | The black window was closed. Start it again |
 | "… is not on the website. Did you mean …?" | Use the suggested spelling |
 | "STOPPED: the eGramSwaraj website is not returning voucher data right now" | The site is down or busy (it happens, often late at night). Nothing is lost: try again in a few hours with the same places |
+| "empty voucher page, check it by hand: …" | Some vouchers really are empty on eGramSwaraj, so the collector doesn't retry them. It carries on and lists them on the results screen (and in the "Villages checked" sheet). Open each link to check it |
 | Many "waiting 30s and retrying" lines | The site is slow. Let it continue; if it goes on for long, stop and try later |
 | "couldn't add to … because it is open in Excel" | Results were saved to a new file instead. Close Excel and collect the same places again to add them to your file (quick, pages are saved) |
 | "couldn't add to … because its "Vouchers" sheet has different columns" | That file has its own "Vouchers" sheet. Results went to a new file; rename that sheet or pick another file |
